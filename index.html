@@ -4,2713 +4,637 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#000000">
-<title>NEXUS // secure shell</title>
+<meta name="theme-color" content="#0F172A">
+<title>Zynex Studio</title>
 <style>
 /* =====================================================================
-   TERMINAL PHOSPHOR TOKENS
+   THEME TOKENS (Dark & Light Mode)
    ===================================================================== */
-:root{
-  --bg:#000000;
-  --bg-2:#050A07;
-  --panel:#0A100D;
-  --panel-2:#0D1511;
-  --border:#1A2A20;
-  --border-b:#2A4034;
-  --green:#00FF9C;
-  --green-2:#39FF14;
-  --green-dim:#00B370;
-  --green-glow:rgba(0,255,156,.40);
-  --green-faint:rgba(0,255,156,.08);
-  --amber:#FFB000;
-  --red:#FF2E63;
-  --cyan:#00D9FF;
-  --text:#B8C7BC;
-  --text-b:#E8F0E8;
-  --muted:#5A6862;
-  --muted-2:#3A4540;
-  --ease:cubic-bezier(.22,.9,.3,1);
+:root {
+  /* Dark Mode (Default) */
+  --bg: #0F172A;
+  --bg-surface: #1E293B;
+  --bg-surface-hover: #334155;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --primary: #3B82F6;
+  --primary-hover: #2563EB;
+  --success: #10B981;
+  --danger: #EF4444;
+  --border: #334155;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --radius: 16px;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="light"] {
+  /* Light Mode */
+  --bg: #F1F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #E2E8F0;
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --border: #CBD5E1;
+  --shadow: rgba(0, 0, 0, 0.08);
 }
 
 /* =====================================================================
-   RESET
+   RESET & BASE
    ===================================================================== */
-*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
-body{
-  background:var(--bg);color:var(--text);
-  font-family:'JetBrains Mono','Fira Code','SF Mono',Consolas,'Courier New',monospace;
-  font-size:13px;line-height:1.6;
-  overflow:hidden;overscroll-behavior:none;
-  -webkit-font-smoothing:antialiased;
-  -moz-osx-font-smoothing:grayscale;
-  letter-spacing:0;
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  background-color: var(--bg);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px; line-height: 1.5; overflow: hidden;
+  transition: background-color 0.3s var(--ease), color 0.3s var(--ease);
+  -webkit-font-smoothing: antialiased;
 }
-button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit;font-family:inherit}
-button{background:none;border:0;cursor:pointer;padding:0}
-input,textarea{outline:none}
-[hidden]{display:none !important}
-::-webkit-scrollbar{width:0;height:0}
-svg{display:block}
-h1,h2,h3,h4,p{margin:0;letter-spacing:inherit}
+button, input, textarea, select { font: inherit; color: inherit; outline: none; border: none; background: none; }
+button { cursor: pointer; }
 
 /* =====================================================================
-   MOTION REDUCTION
+   LOCK SCREEN & AUTH
    ===================================================================== */
-[data-motion="reduced"] *,
-[data-motion="reduced"] *::before,
-[data-motion="reduced"] *::after{
-  animation-duration:.01ms !important;
-  animation-iteration-count:1 !important;
-  transition-duration:.01ms !important;
+#lock-screen {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--bg);
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 24px; transition: opacity 0.4s var(--ease);
 }
-[data-motion="reduced"] body::before,
-[data-motion="reduced"] body::after{opacity:0 !important}
-[data-motion="reduced"] .boot-line{animation:none !important;opacity:1 !important}
-[data-motion="reduced"] .lock-mark::before,
-[data-motion="reduced"] .brand-dot{animation:none !important}
+#lock-screen.hidden { opacity: 0; pointer-events: none; }
+.lock-logo {
+  width: 80px; height: 80px; background: linear-gradient(135deg, var(--primary), #8B5CF6);
+  border-radius: 24px; display: flex; align-items: center; justify-content: center;
+  margin-bottom: 24px; box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+}
+.lock-logo svg { width: 40px; height: 40px; color: white; }
+.lock-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+.lock-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; text-align: center; }
+.input-group {
+  width: 100%; max-width: 320px; background: var(--bg-surface);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px 16px; display: flex; align-items: center; margin-bottom: 16px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.input-group:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+.input-group input { flex: 1; padding: 14px 0; font-size: 16px; letter-spacing: 2px; }
+.btn-primary {
+  width: 100%; max-width: 320px; background: var(--primary); color: white;
+  padding: 16px; border-radius: var(--radius); font-weight: 600; font-size: 16px;
+  transition: transform 0.2s, background 0.2s; margin-top: 8px;
+}
+.btn-primary:active { transform: scale(0.96); background: var(--primary-hover); }
+.err-msg { color: var(--danger); font-size: 13px; margin-top: 12px; opacity: 0; transition: opacity 0.3s; }
+.err-msg.show { opacity: 1; }
+.shake { animation: shake 0.4s; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
 
 /* =====================================================================
-   CRT OVERLAYS (static, GPU-friendly, disable-able)
+   MAIN APP SHELL
    ===================================================================== */
-body::before{
-  content:"";position:fixed;inset:0;
-  background:repeating-linear-gradient(0deg,
-    rgba(0,255,156,.024) 0px,
-    rgba(0,255,156,.024) 1px,
-    transparent 1px,
-    transparent 3px);
-  pointer-events:none;z-index:9999;
+#app {
+  position: fixed; inset: 0; display: flex; flex-direction: column;
+  opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ease);
 }
-body::after{
-  content:"";position:fixed;inset:0;
-  background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.72) 100%);
-  pointer-events:none;z-index:9998;
+#app.active { opacity: 1; visibility: visible; }
+
+/* Header */
+.app-header {
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px 16px;
+  background: var(--bg); display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border); position: relative; z-index: 10;
+  transition: background-color 0.3s, border-color 0.3s;
 }
+.header-title { font-size: 20px; font-weight: 700; }
+.header-actions { display: flex; gap: 12px; align-items: center; }
+.theme-toggle {
+  width: 40px; height: 40px; border-radius: 50%; background: var(--bg-surface);
+  display: flex; align-items: center; justify-content: center; color: var(--text-main);
+  transition: background-color 0.3s;
+}
+.status-badge {
+  display: flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.1);
+  color: var(--success); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+}
+.dot { width: 6px; height: 6px; background: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+/* Content Area */
+.app-content { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 100px; }
+.page { display: none; animation: fadeIn 0.3s var(--ease); }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
 /* =====================================================================
-   LOCK SCREEN
+   UI COMPONENTS
    ===================================================================== */
-.lock-screen{
-  position:fixed;inset:0;z-index:60;
-  display:flex;align-items:center;justify-content:center;
-  padding:20px;
-  background:var(--bg);
-  overflow:hidden;
-  transition:opacity .5s ease,transform .5s var(--ease);
-  will-change:transform,opacity;
+.card {
+  background: var(--bg-surface); border-radius: var(--radius); padding: 20px;
+  margin-bottom: 16px; border: 1px solid var(--border);
+  box-shadow: 0 4px 6px -1px var(--shadow); transition: background-color 0.3s, border-color 0.3s;
 }
-.lock-screen.out{opacity:0;transform:scale(.95);pointer-events:none}
+.card-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; font-weight: 500; }
+.input-field {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; font-size: 15px; color: var(--text-main);
+  transition: border-color 0.2s, background-color 0.3s;
+}
+.input-field:focus { border-color: var(--primary); }
+textarea.input-field { resize: vertical; min-height: 100px; }
 
-.lock-screen::before{
-  content:"";position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 40%,rgba(0,255,156,.10),transparent 55%);
-  pointer-events:none;
-  animation:pulseGlow 4s ease-in-out infinite;
-  will-change:opacity;
+.btn-sm {
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
+  background: var(--bg-surface-hover); color: var(--text-main); transition: opacity 0.2s;
 }
-@keyframes pulseGlow{
-  0%,100%{opacity:.55}
-  50%{opacity:1}
-}
+.btn-sm:active { opacity: 0.7; }
+.btn-sm.primary { background: var(--primary); color: white; }
 
-.term-window{
-  position:relative;z-index:1;
-  width:100%;max-width:440px;
-  background:var(--panel);
-  border:1px solid var(--border-b);
-  border-radius:6px;
-  box-shadow:
-    0 0 0 1px rgba(0,255,156,.06),
-    0 20px 60px rgba(0,0,0,.9),
-    0 0 80px rgba(0,255,156,.10);
-  overflow:hidden;
-  animation:windowIn .55s var(--ease) both;
+/* Bot List */
+.bot-item {
+  display: flex; align-items: center; gap: 16px; padding: 16px;
+  background: var(--bg-surface); border-radius: var(--radius);
+  margin-bottom: 12px; border: 1px solid var(--border);
 }
-@keyframes windowIn{
-  from{opacity:0;transform:translateY(14px) scale(.98)}
-  to{opacity:1;transform:none}
+.bot-icon {
+  width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #8B5CF6);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; color: white;
 }
+.bot-info { flex: 1; }
+.bot-name { font-weight: 600; font-size: 16px; }
+.bot-desc { font-size: 13px; color: var(--text-muted); }
+.badge { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.badge.active { background: rgba(16, 185, 129, 0.15); color: var(--success); }
 
-.term-bar{
-  display:flex;align-items:center;gap:8px;
-  padding:9px 12px;
-  background:#060B08;
-  border-bottom:1px solid var(--border);
-  font-size:11px;
+/* Media Vault */
+.upload-area {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px 20px;
+  color: var(--text-muted); margin-bottom: 20px; cursor: pointer; transition: border-color 0.3s, color 0.3s;
 }
-.term-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
-.term-dot.r{background:#FF5F56}
-.term-dot.y{background:#FFBD2E}
-.term-dot.g{background:#27C93F}
-.term-title{
-  margin-left:auto;
-  color:var(--green-dim);
-  font-size:10px;
-  letter-spacing:.12em;
-  text-transform:uppercase;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+.upload-area:hover { border-color: var(--primary); color: var(--primary); }
+.media-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.media-card {
+  background: var(--bg-surface); border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border); display: flex; flex-direction: column;
 }
+.media-preview {
+  height: 110px; background: var(--bg); display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted);
+}
+.media-preview img, .media-preview video { width: 100%; height: 100%; object-fit: cover; }
+.media-info { padding: 12px; }
+.media-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-actions { display: flex; justify-content: space-between; margin-top: 8px; }
+.action-icon { color: var(--text-muted); padding: 4px; cursor: pointer; }
 
-.term-body{padding:18px 18px 20px}
-
-.boot-seq{
-  font-size:11.5px;
-  line-height:1.7;
-  margin-bottom:20px;
-  color:var(--muted);
-  min-height:88px;
-}
-.boot-line{
-  opacity:0;
-  animation:fadeIn .35s ease forwards;
-  white-space:pre;
-  overflow:hidden;text-overflow:ellipsis;
-}
-.boot-line:nth-child(1){animation-delay:.10s}
-.boot-line:nth-child(2){animation-delay:.30s}
-.boot-line:nth-child(3){animation-delay:.50s}
-.boot-line:nth-child(4){animation-delay:.70s}
-@keyframes fadeIn{to{opacity:1}}
-
-.boot-tag{color:var(--green-dim)}
-.boot-line.ok .boot-tag{color:var(--green)}
-.boot-line.warn .boot-tag{color:var(--amber)}
-
-/* Prompt block */
-.prompt-block{
-  border-top:1px dashed var(--border);
-  padding-top:16px;
-  margin-bottom:14px;
-}
-.prompt-line{
-  font-size:12px;color:var(--muted);
-  margin-bottom:10px;
-  letter-spacing:.02em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.prompt-line .user{color:var(--green)}
-.prompt-line .sep{color:var(--muted-2);margin:0 1px}
-.prompt-line .path{color:var(--cyan)}
-.prompt-line .dollar{color:var(--green);margin-left:4px;font-weight:700}
-.prompt-line .cmd{color:var(--text);margin-left:6px}
-
-.input-line{
-  display:flex;align-items:center;gap:8px;
-  background:#040907;
-  border:1px solid var(--border);
-  border-radius:4px;
-  padding:2px 2px 2px 12px;
-  transition:border-color .25s,box-shadow .25s;
-}
-.input-line:focus-within{
-  border-color:var(--green-dim);
-  box-shadow:0 0 0 3px rgba(0,255,156,.08),inset 0 0 12px rgba(0,255,156,.03);
-}
-.prompt-symbol{
-  color:var(--green);
-  font-weight:700;
-  flex:0 0 auto;
-  text-shadow:0 0 8px var(--green-glow);
-}
-.input-line input{
-  flex:1;min-width:0;
-  background:none;border:0;
-  padding:11px 4px;
-  font-size:14px;
-  letter-spacing:.12em;
-  color:var(--text-b);
-}
-.input-line input::placeholder{color:var(--muted-2);letter-spacing:0}
-.eye{
-  padding:8px 10px;
-  color:var(--muted);
-  font-size:10.5px;
-  font-weight:700;
-  letter-spacing:.08em;
-  border-radius:4px;
-  transition:color .2s,background .2s;
-  white-space:nowrap;
-}
-.eye:active{color:var(--green);background:rgba(0,255,156,.05)}
-
-/* Entropy */
-.strength{
-  display:flex;align-items:center;gap:10px;
-  font-size:11px;
-  letter-spacing:.04em;
-  opacity:0;transition:opacity .3s;
-}
-.strength.show{opacity:1}
-.strength .label{
-  color:var(--muted);
-  text-transform:uppercase;
-  letter-spacing:.14em;
-  font-size:9.5px;
-  font-weight:700;
-}
-.strength .bar{
-  color:var(--muted);
-  letter-spacing:.05em;
-  transition:color .3s;
-  font-size:12px;
-}
-.strength .status{
-  margin-left:auto;
-  font-weight:700;
-  font-size:10px;
-  letter-spacing:.12em;
-  text-transform:uppercase;
-  transition:color .3s;
-}
-
-.lock-err{
-  min-height:18px;margin-top:8px;
-  font-size:11.5px;
-  color:var(--red);
-  font-weight:600;
-  opacity:0;transform:translateY(-3px);
-  transition:opacity .25s,transform .25s;
-}
-.lock-err.show{opacity:1;transform:none}
-.lock-err::before{content:"! ";font-weight:700}
-
-.shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
-@keyframes shake{
-  0%,100%{transform:translateX(0)}
-  15%{transform:translateX(-9px)}30%{transform:translateX(8px)}
-  45%{transform:translateX(-5px)}60%{transform:translateX(4px)}80%{transform:translateX(-2px)}
-}
-
-.link-btn{
-  margin:16px auto 0;display:block;
-  font-size:10.5px;color:var(--muted-2);
-  text-decoration:underline;text-underline-offset:3px;
-  letter-spacing:.05em;
-}
-
-/* =====================================================================
-   BUTTONS
-   ===================================================================== */
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  padding:10px 16px;
-  border-radius:4px;
-  font-size:11.5px;
-  font-weight:700;
-  letter-spacing:.12em;
-  text-transform:uppercase;
-  transition:transform .15s var(--ease),box-shadow .25s,background .2s,color .2s,border-color .2s;
-  will-change:transform;
-  position:relative;
-  overflow:hidden;
-}
-.btn:active:not(:disabled){transform:scale(.96)}
-.btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none !important}
-.btn.block{width:100%}
-
-.btn.primary{
-  border:1px solid var(--green-dim);
-  color:var(--green);
-  background:rgba(0,255,156,.06);
-}
-.btn.primary:active:not(:disabled){
-  background:rgba(0,255,156,.16);
-  color:var(--green-2);
-  box-shadow:0 0 20px var(--green-glow);
-}
-
-.btn.ghost{
-  border:1px solid var(--border);
-  color:var(--text);
-  background:var(--panel-2);
-}
-.btn.ghost:active:not(:disabled){border-color:var(--green-dim);color:var(--green)}
-
-.btn.danger{
-  border:1px solid rgba(255,46,99,.4);
-  color:var(--red);
-  background:rgba(255,46,99,.05);
-}
-.btn.danger:active:not(:disabled){
-  background:rgba(255,46,99,.14);
-  box-shadow:0 0 18px rgba(255,46,99,.3);
-}
-
-.btn.sm{padding:6px 11px;font-size:10.5px}
-.btn.xs{padding:4px 9px;font-size:10px}
-.btn svg{width:13px;height:13px}
-
-.term-btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  width:100%;
-  padding:13px 18px;
-  background:transparent;
-  border:1px solid var(--green-dim);
-  color:var(--green);
-  border-radius:4px;
-  font-size:12.5px;
-  font-weight:700;
-  letter-spacing:.18em;
-  text-transform:uppercase;
-  transition:background .2s,color .2s,box-shadow .25s,transform .15s var(--ease);
-  will-change:transform;
-  position:relative;
-  overflow:hidden;
-  margin-top:14px;
-}
-.term-btn::before{
-  content:"";
-  position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 50%,var(--green-faint),transparent 70%);
-  opacity:0;transition:opacity .3s;
-}
-.term-btn:active{
-  transform:scale(.98);
-  background:rgba(0,255,156,.10);
-  color:var(--green-2);
-  box-shadow:0 0 0 1px var(--green),0 0 24px var(--green-glow),inset 0 0 20px rgba(0,255,156,.15);
-}
-.term-btn:active::before{opacity:1}
-
-.spinner{
-  width:12px;height:12px;border-radius:50%;
-  border:2px solid rgba(0,255,156,.25);
-  border-top-color:var(--green);
-  animation:spin .7s linear infinite;
-}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* =====================================================================
-   APP SHELL
-   ===================================================================== */
-#app{
-  position:fixed;inset:0;
-  display:flex;flex-direction:column;
-  opacity:0;transform:scale(1.02);visibility:hidden;pointer-events:none;
-  transition:opacity .4s ease,transform .4s var(--ease),visibility .4s;
-  will-change:transform,opacity;
-}
-#app.in{opacity:1;transform:none;visibility:visible;pointer-events:auto}
-
-/* ---------- TOPBAR ---------- */
-.topbar{
-  flex:0 0 auto;z-index:5;
-  padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;
-  background:linear-gradient(180deg,#040907,#000000);
-  border-bottom:1px solid var(--border);
-}
-.tb-row{display:flex;align-items:center;gap:6px}
-
-.status-pill{
-  display:inline-flex;align-items:center;gap:5px;
-  flex:0 0 auto;
-  padding:5px 9px;
-  border:1px solid var(--green-dim);
-  border-radius:3px;
-  font-size:9.5px;font-weight:800;
-  letter-spacing:.14em;text-transform:uppercase;
-  color:var(--green);
-  background:rgba(0,255,156,.04);
-}
-.status-pill .dot{
-  position:relative;
-  width:6px;height:6px;border-radius:50%;
-  background:var(--green);flex:0 0 auto;
-  box-shadow:0 0 8px var(--green);
-}
-.status-pill .dot::after{
-  content:"";position:absolute;inset:0;border-radius:50%;
-  background:inherit;
-  animation:ping 2s cubic-bezier(0,0,.2,1) infinite;
-}
-@keyframes ping{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(2.5);opacity:0}}
-.status-pill.warn{border-color:var(--amber);color:var(--amber);background:rgba(255,176,0,.04)}
-.status-pill.warn .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
-.status-pill.bad{border-color:var(--red);color:var(--red);background:rgba(255,46,99,.04)}
-.status-pill.bad .dot{background:var(--red);box-shadow:0 0 8px var(--red)}
-
-.bot-select{
-  flex:1;min-width:0;
-  display:flex;align-items:center;gap:8px;
-  padding:5px 9px;
-  border:1px solid var(--border);
-  border-radius:3px;
-  background:var(--panel);
-  transition:border-color .2s,background .2s,transform .15s var(--ease);
-}
-.bot-select:active{transform:scale(.98);border-color:var(--green-dim)}
-.bot-avatar{
-  width:22px;height:22px;flex:0 0 auto;
-  display:grid;place-items:center;
-  border:1px solid var(--green-dim);
-  border-radius:3px;
-  font-size:11px;font-weight:800;
-  color:var(--green);
-  background:rgba(0,255,156,.05);
-}
-.bot-name{
-  flex:1;min-width:0;
-  font-size:11.5px;
-  color:var(--text-b);
-  letter-spacing:.02em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.chev{width:12px;height:12px;color:var(--muted);flex:0 0 auto}
-
-.icon-btn{
-  width:34px;height:34px;flex:0 0 auto;
-  display:grid;place-items:center;
-  border:1px solid var(--border);
-  border-radius:3px;
-  background:var(--panel);
-  color:var(--muted);
-  transition:color .2s,border-color .2s,transform .15s var(--ease),background .2s;
-}
-.icon-btn:active{transform:scale(.9);color:var(--green);border-color:var(--green-dim);background:var(--panel-2)}
-.icon-btn svg{width:15px;height:15px}
-.icon-btn.spin svg{animation:spin .8s linear infinite}
-
-/* Stat strip */
-.status-line{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
-  margin-top:9px;
-  font-size:10px;
-  letter-spacing:.04em;
-}
-.status-line .sitem{
-  padding:6px 9px;
-  border:1px solid var(--border);
-  border-radius:3px;
-  background:var(--panel);
-  display:flex;align-items:baseline;gap:6px;
-  min-width:0;
-}
-.status-line .skey{
-  color:var(--muted);
-  font-size:9px;
-  letter-spacing:.14em;
-  text-transform:uppercase;
-  font-weight:700;
-  flex:0 0 auto;
-}
-.status-line .sval{
-  color:var(--text-b);
-  font-weight:700;
-  font-size:11.5px;
-  margin-left:auto;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-
-/* ---------- STAGE / PANELS ---------- */
-.stage{flex:1 1 auto;position:relative;overflow:hidden}
-.panel{
-  position:absolute;inset:0;
-  overflow-y:auto;overflow-x:hidden;
-  padding:12px 12px 26px;
-  -webkit-overflow-scrolling:touch;
-  opacity:0;transform:translateY(6px);pointer-events:none;
-  transition:opacity .3s ease,transform .3s var(--ease);
-  will-change:transform,opacity;
-}
-.panel.active{opacity:1;transform:none;pointer-events:auto}
-
-/* ---------- TABBAR ---------- */
-.tabbar{
-  flex:0 0 auto;
-  display:grid;grid-template-columns:repeat(5,1fr);gap:1px;
-  padding:8px 6px calc(env(safe-area-inset-bottom,0px) + 8px);
-  background:#040907;
-  border-top:1px solid var(--border);
-}
-.tab{
-  display:flex;flex-direction:column;align-items:center;gap:3px;
-  padding:6px 2px;border-radius:3px;
-  color:var(--muted);
-  font-size:9px;
-  font-weight:700;
-  letter-spacing:.10em;
-  text-transform:uppercase;
-  transition:color .2s,transform .15s var(--ease),background .2s;
-}
-.tab:active{transform:scale(.92);background:var(--panel)}
-.tab svg{width:17px;height:17px;transition:color .2s}
-.tab.on{color:var(--green)}
-.tab.on svg{color:var(--green);filter:drop-shadow(0 0 4px var(--green-glow))}
-
-/* =====================================================================
-   TERMINAL COMPONENTS
-   ===================================================================== */
-.card{
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:4px;
-  padding:12px;
-  margin-bottom:10px;
-}
-.card-title{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  font-size:10px;
-  letter-spacing:.18em;
-  text-transform:uppercase;
-  color:var(--green-dim);
-  font-weight:800;
-  margin-bottom:12px;
-  padding-bottom:8px;
-  border-bottom:1px dashed var(--border);
-}
-.card-title::before{content:"// "}
-.card-title .mini{
-  font-size:10px;letter-spacing:.02em;text-transform:none;
-  color:var(--muted);font-weight:600;
-}
-.card-title .mini::before{content:""}
-
-/* Segmented */
-.seg{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
-  margin-bottom:12px;
-}
-.seg button{
-  padding:8px 4px;
-  border:1px solid var(--border);
-  border-radius:3px;
-  background:var(--panel-2);
-  color:var(--muted);
-  font-size:11px;
-  font-weight:700;
-  letter-spacing:.10em;
-  text-transform:uppercase;
-  transition:border-color .2s,color .2s,background .2s,transform .15s var(--ease);
-}
-.seg button:active{transform:scale(.96)}
-.seg button.on{
-  border-color:var(--green-dim);
-  color:var(--green);
-  background:rgba(0,255,156,.06);
-  box-shadow:inset 0 0 12px rgba(0,255,156,.06);
-}
-
-/* Composer */
-.composer{
-  width:100%;min-height:92px;max-height:180px;resize:none;
-  background:#040907;
-  border:1px solid var(--border);
-  border-radius:3px;
-  padding:11px 12px;
-  font-family:inherit;
-  font-size:12.5px;line-height:1.65;
-  color:var(--text-b);
-  transition:border-color .2s,box-shadow .2s;
-}
-.composer:focus{
-  border-color:var(--green-dim);
-  box-shadow:0 0 0 3px rgba(0,255,156,.06),inset 0 0 14px rgba(0,255,156,.03);
-}
-.composer::placeholder{color:var(--muted-2)}
-
-.composer-foot{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  margin-top:10px;
-}
-.counter{
-  font-size:10.5px;
-  color:var(--muted);
-  letter-spacing:.04em;
-}
-
-/* Chips */
-.chips{
-  display:flex;gap:5px;
-  overflow-x:auto;padding-bottom:2px;
-  scrollbar-width:none;
-}
-.chips::-webkit-scrollbar{display:none}
-.chip{
-  flex:0 0 auto;
-  padding:5px 10px;
-  border:1px solid var(--border);
-  border-radius:3px;
-  background:var(--panel-2);
-  color:var(--muted);
-  font-size:10.5px;
-  font-weight:700;
-  letter-spacing:.06em;
-  text-transform:uppercase;
-  transition:border-color .2s,color .2s,background .2s,transform .15s var(--ease);
-}
-.chip:active{transform:scale(.93)}
-.chip.on{
-  border-color:var(--green-dim);
-  color:var(--green);
-  background:rgba(0,255,156,.06);
-}
-.chip .c{color:var(--green);margin-right:4px}
-
-/* Console output */
-.console{
-  background:#020504;
-  border:1px solid var(--border);
-  border-radius:3px;
-  padding:10px 12px;
-  max-height:230px;overflow-y:auto;
-  font-family:inherit;
-  font-size:11px;
-  line-height:1.65;
-  letter-spacing:0;
-}
-.out-line{
-  white-space:pre-wrap;word-break:break-word;
-  color:#7E8C82;
-}
-.out-line::before{content:"› ";color:var(--muted-2)}
-.out-line.ok{color:var(--green)}
-.out-line.ok::before{content:"✓ ";color:var(--green)}
-.out-line.bad{color:var(--red)}
-.out-line.bad::before{content:"✗ ";color:var(--red)}
-.out-line.dim{color:var(--muted-2)}
-.out-line.dim::before{content:""}
-
-/* Search */
-.search{
-  display:flex;align-items:center;gap:8px;
-  background:#040907;
-  border:1px solid var(--border);
-  border-radius:3px;
-  padding:0 11px;
-  margin-bottom:8px;
-  transition:border-color .2s,box-shadow .2s;
-}
-.search:focus-within{
-  border-color:var(--green-dim);
-  box-shadow:0 0 0 3px rgba(0,255,156,.06);
-}
-.search svg{width:14px;height:14px;color:var(--muted);flex:0 0 auto}
-.search input{
-  flex:1;min-width:0;
-  background:none;border:0;
-  padding:10px 0;
-  font-size:12.5px;
-  color:var(--text-b);
-}
-.search input::placeholder{color:var(--muted-2)}
-
-/* Feed */
-.feed{display:flex;flex-direction:column;gap:1px}
-.fi{
-  display:flex;flex-direction:column;gap:2px;
-  padding:8px 10px;
-  border-left:2px solid var(--border);
-  background:var(--panel);
-  font-size:11.5px;
-  line-height:1.55;
-  animation:fiIn .26s var(--ease) both;
-  word-break:break-word;
-}
-@keyframes fiIn{from{opacity:0;transform:translateX(-3px)}to{opacity:1;transform:none}}
-.fi[data-kind="message"]{border-left-color:var(--green)}
-.fi[data-kind="command"]{border-left-color:var(--cyan)}
-.fi[data-kind="event"]{border-left-color:var(--amber)}
-.fi[data-kind="error"]{border-left-color:var(--red)}
-.fi[data-kind="system"]{border-left-color:var(--muted)}
-
-.fi-head{
-  display:flex;align-items:baseline;gap:6px;
-  font-size:10px;
-  letter-spacing:.04em;
-  flex-wrap:wrap;
-}
-.fi-time{color:var(--muted-2);font-variant-numeric:tabular-nums}
-.fi-kind{color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.12em}
-.fi[data-kind="message"] .fi-kind{color:var(--green)}
-.fi[data-kind="command"] .fi-kind{color:var(--cyan)}
-.fi[data-kind="event"] .fi-kind{color:var(--amber)}
-.fi[data-kind="error"] .fi-kind{color:var(--red)}
-
-.fi-bot{
-  color:var(--green-dim);
-  font-size:9px;
-  font-weight:700;
-  letter-spacing:.06em;
-  padding:1px 5px;
-  border:1px solid var(--border-b);
-  border-radius:2px;
-  background:rgba(0,255,156,.03);
-}
-
-.fi-text{
-  color:var(--text);
-  white-space:pre-wrap;
-  font-size:11.5px;
-  padding-left:2px;
-}
-
-/* Presets / scripts */
-.preset-list{display:flex;flex-direction:column;gap:8px}
-.preset-card{
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:3px;
-  padding:10px 12px;
-  transition:border-color .2s,transform .15s var(--ease);
-  animation:fiIn .26s var(--ease) both;
-}
-.preset-card:active{transform:scale(.99)}
-.preset-head{
-  display:flex;align-items:center;gap:8px;
-  margin-bottom:7px;
-  font-size:11px;
-}
-.mode-badge{
-  padding:2px 6px;
-  border:1px solid currentColor;
-  border-radius:2px;
-  font-size:9px;
-  font-weight:800;
-  letter-spacing:.14em;
-  text-transform:uppercase;
-  flex:0 0 auto;
-}
-.mode-badge.text{color:var(--green)}
-.mode-badge.command{color:var(--cyan)}
-.mode-badge.json{color:var(--amber)}
-.preset-name{
-  flex:1;min-width:0;
-  font-size:12px;
-  font-weight:700;
-  color:var(--text-b);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.preset-preview{
-  font-family:inherit;
-  font-size:11px;
-  line-height:1.55;
-  color:var(--muted);
-  background:#030705;
-  border:1px solid var(--border);
-  border-radius:2px;
-  padding:7px 9px;
-  max-height:60px;overflow:hidden;
-  position:relative;
-  white-space:pre-wrap;word-break:break-word;
-}
-.preset-preview::before{content:"$ ";color:var(--green-dim)}
-.preset-preview::after{
-  content:"";
-  position:absolute;inset:auto 0 0 0;height:20px;
-  background:linear-gradient(180deg,transparent,#030705);
-}
-.preset-actions{display:flex;gap:5px;margin-top:8px}
-.preset-actions .chip{font-size:10px;padding:5px 9px;letter-spacing:.08em}
-.preset-actions .chip.send{
-  border-color:var(--green-dim);
-  color:var(--green);
-  background:rgba(0,255,156,.05);
-}
-.preset-actions .chip.del{color:var(--red);border-color:rgba(255,46,99,.30)}
-
-/* Empty state */
-.empty-state{
-  text-align:center;padding:32px 16px;
-  color:var(--muted);
-  font-size:12px;
-}
-.empty-state svg{
-  width:32px;height:32px;margin:0 auto 12px;
-  color:var(--border-b);
-}
-.empty-state p{
-  font-size:11px;
-  letter-spacing:.16em;
-  text-transform:uppercase;
-  color:var(--muted);
-  font-weight:700;
-  margin-bottom:6px;
-}
-.empty-state small{
-  display:block;font-size:11px;
-  color:var(--muted-2);line-height:1.5;
-  letter-spacing:.02em;
-}
-
-/* Media */
-.media-list{display:flex;flex-direction:column;gap:1px}
-.mc{
-  display:flex;align-items:center;gap:10px;
-  padding:10px 12px;
-  background:var(--panel);
-  border-left:2px solid var(--border);
-  transition:border-color .2s,background .2s;
-}
-.mc:active{background:var(--panel-2);border-left-color:var(--green)}
-.mc-thumb{
-  width:38px;height:38px;
-  display:grid;place-items:center;
-  border:1px solid var(--border-b);
-  border-radius:3px;
-  background:#030705;
-  color:var(--green);
-  flex:0 0 auto;
-}
-.mc-thumb svg{width:16px;height:16px}
-.mc-thumb.nosrc{color:var(--muted-2)}
-.mc-info{flex:1;min-width:0}
-.mc-title{
-  font-size:12px;font-weight:700;
-  color:var(--text-b);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.mc-meta{
-  font-size:10.5px;
-  color:var(--muted);
-  margin-top:2px;
-  letter-spacing:.02em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.mc-actions{
-  display:flex;gap:4px;
-  flex:0 0 auto;
-}
-.mc-btn{
-  width:26px;height:26px;
-  display:grid;place-items:center;
-  border:1px solid var(--border);
-  border-radius:2px;
-  background:var(--panel-2);
-  color:var(--muted);
-  transition:color .2s,border-color .2s,background .2s,transform .15s var(--ease);
-}
-.mc-btn:active{transform:scale(.9)}
-.mc-btn.play{color:var(--green)}
-.mc-btn.play:active{background:rgba(0,255,156,.08);border-color:var(--green-dim)}
-.mc-btn.del{color:var(--red)}
-.mc-btn.del:active{background:rgba(255,46,99,.1);border-color:rgba(255,46,99,.35)}
-.mc-btn svg{width:12px;height:12px}
-
-/* Settings */
-.field{margin-bottom:10px}
-.field label{
-  display:block;
-  font-size:9.5px;
-  font-weight:800;
-  letter-spacing:.16em;
-  text-transform:uppercase;
-  color:var(--green-dim);
-  margin-bottom:6px;
-}
-.field label::before{content:"› ";color:var(--green)}
-.input{
-  width:100%;
-  background:#040907;
-  border:1px solid var(--border);
-  border-radius:3px;
-  padding:10px 11px;
-  font-size:12px;
-  color:var(--text-b);
-  transition:border-color .2s,box-shadow .2s;
-}
-.input:focus{
-  border-color:var(--green-dim);
-  box-shadow:0 0 0 3px rgba(0,255,156,.06),inset 0 0 12px rgba(0,255,156,.03);
-}
-.hint{
-  font-size:10.5px;
-  color:var(--muted-2);
-  margin-top:6px;
-  line-height:1.55;
-  letter-spacing:.02em;
-}
-.hint code{
-  font-family:inherit;
-  font-size:10px;
-  background:rgba(0,255,156,.06);
-  padding:1px 5px;
-  border-radius:2px;
-  color:var(--green-dim);
-}
-.kv{
-  display:flex;justify-content:space-between;gap:10px;
-  padding:7px 0;
-  border-bottom:1px dashed var(--border);
-  font-size:11px;
-}
-.kv:last-child{border-bottom:0}
-.kv span:first-child{
-  color:var(--muted);
-  text-transform:uppercase;
-  font-size:9.5px;
-  letter-spacing:.14em;
-  font-weight:700;
-  flex:0 0 auto;
-}
-.kv span:last-child{
-  font-size:11px;
-  color:var(--text);
-  text-align:right;
-  word-break:break-all;
-}
-
-.toggle-row{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:14px;
-  padding:6px 0;
-}
-.toggle-row .t-label{
-  font-size:12px;font-weight:700;color:var(--text-b);
-}
-.toggle-row .t-sub{
-  font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.5;
-}
-
-.switch{
-  position:relative;
-  width:42px;height:24px;flex:0 0 auto;
-  border-radius:2px;
-  background:var(--panel-2);
-  border:1px solid var(--border);
-  transition:background .25s,border-color .25s;
-  cursor:pointer;
-}
-.switch::after{
-  content:"";
-  position:absolute;top:2px;left:2px;
-  width:18px;height:18px;
-  border-radius:1px;
-  background:var(--muted);
-  transition:transform .25s var(--ease),background .25s;
-  will-change:transform;
-}
-.switch.on{background:rgba(0,255,156,.08);border-color:var(--green-dim)}
-.switch.on::after{transform:translateX(18px);background:var(--green);box-shadow:0 0 8px var(--green-glow)}
-
-/* =====================================================================
-   SHEET
-   ===================================================================== */
-.sheet-wrap{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end}
-.sheet-backdrop{
-  position:absolute;inset:0;
-  background:rgba(0,0,0,.82);
-  opacity:0;transition:opacity .3s ease;
-  backdrop-filter:blur(2px);
-  -webkit-backdrop-filter:blur(2px);
-}
-.sheet{
-  position:relative;width:100%;max-height:88vh;overflow-y:auto;
-  background:var(--panel);
-  border-top:1px solid var(--border-b);
-  border-radius:8px 8px 0 0;
-  padding:6px 16px calc(env(safe-area-inset-bottom,0px) + 20px);
-  transform:translateY(100%);
-  transition:transform .35s var(--ease);
-  will-change:transform;
-  box-shadow:0 -8px 40px rgba(0,255,156,.08);
-}
-.sheet-wrap.open .sheet-backdrop{opacity:1}
-.sheet-wrap.open .sheet{transform:none}
-.sheet-grab{
-  width:36px;height:3px;border-radius:99px;
-  background:var(--border-b);
-  margin:8px auto 16px;
-}
-.sheet-title{
-  font-size:10px;font-weight:800;
-  letter-spacing:.18em;text-transform:uppercase;
-  color:var(--green-dim);
-  margin-bottom:12px;
-  padding-bottom:8px;
-  border-bottom:1px dashed var(--border);
-}
-.sheet-title::before{content:"// "}
-
-.sheet-item{
-  display:flex;align-items:center;gap:10px;
-  padding:11px 10px;
-  border-radius:3px;
-  transition:background .2s;
-  width:100%;
-  text-align:left;
-}
-.sheet-item:active{background:var(--panel-2)}
-.sheet-item .si-body{flex:1;min-width:0}
-.sheet-item .si-title{
-  font-size:12.5px;font-weight:700;
-  color:var(--text-b);
-}
-.sheet-item .si-sub{
-  font-size:10.5px;color:var(--muted);
-  margin-top:2px;
-  letter-spacing:.02em;
-}
-.sheet-item.on{background:rgba(0,255,156,.05);border-left:2px solid var(--green);padding-left:8px}
-.tick{width:14px;height:14px;color:var(--green);flex:0 0 auto}
-
-.mode-pills{display:flex;gap:5px}
-.mode-pill{
-  flex:1;padding:8px 4px;
-  border:1px solid var(--border);
-  border-radius:3px;
-  background:var(--panel-2);
-  color:var(--muted);
-  font-size:11px;font-weight:700;
-  letter-spacing:.10em;
-  text-transform:uppercase;
-  transition:border-color .2s,color .2s,background .2s,transform .15s var(--ease);
-}
-.mode-pill:active{transform:scale(.96)}
-.mode-pill.on{
-  border-color:var(--green-dim);
-  color:var(--green);
-  background:rgba(0,255,156,.06);
-}
-
-/* Media preview */
-.media-preview{
-  background:#020504;
-  border:1px solid var(--border);
-  border-radius:3px;
-  padding:12px;
-  margin-bottom:12px;
-}
-.media-preview audio,
-.media-preview video,
-.media-preview img{
-  width:100%;border-radius:3px;display:block;
-  max-height:50vh;object-fit:contain;
-}
-.media-preview .no-src{
-  text-align:center;
-  padding:24px 12px;
-  color:var(--muted);
-  font-size:11px;
-  letter-spacing:.04em;
-}
-.media-preview .no-src svg{
-  width:28px;height:28px;
-  margin:0 auto 10px;color:var(--border-b);
-}
-.media-preview .no-src strong{
-  display:block;
-  color:var(--text);
-  font-size:12px;
-  margin-bottom:4px;
-  letter-spacing:.02em;
-}
-
-/* =====================================================================
-   TOAST
-   ===================================================================== */
-.toast{
-  position:fixed;left:50%;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 82px);
-  transform:translate(-50%,10px);
-  opacity:0;pointer-events:none;
-  background:#040907;
-  border:1px solid var(--green-dim);
-  color:var(--green);
-  padding:9px 16px;
-  border-radius:3px;
-  font-size:11px;
-  font-weight:700;
-  letter-spacing:.10em;
-  text-transform:uppercase;
-  z-index:90;
-  max-width:88vw;
-  text-align:center;
-  box-shadow:0 0 24px var(--green-glow);
-  transition:opacity .28s ease,transform .28s var(--ease);
-}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-.toast::before{content:"[ "}
-.toast::after{content:" ]"}
-
-/* Lock brand glitch */
-.brand-glitch{
-  animation:glitchShadow 5s ease-in-out infinite;
-}
-@keyframes glitchShadow{
-  0%,90%,100%{text-shadow:0 0 10px var(--green-glow)}
-  92%{text-shadow:-1px 0 var(--red),1px 0 var(--cyan),0 0 10px var(--green-glow);transform:translateX(1px)}
-  94%{text-shadow:1px 0 var(--red),-1px 0 var(--cyan),0 0 10px var(--green-glow);transform:translateX(-1px)}
-  96%{text-shadow:0 0 10px var(--green-glow);transform:translateX(0)}
-}
+/* Bottom Navigation */
+.bottom-nav {
+  position: absolute; bottom: 0; left: 0; right: 0; background: var(--bg-surface);
+  border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+  padding: 12px 8px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 10; transition: background-color 0.3s, border-color 0.3s;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  color: var(--text-muted); font-size: 11px; font-weight: 600;
+  transition: color 0.2s; flex: 1;
+}
+.nav-item.active { color: var(--primary); }
+.nav-icon { width: 24px; height: 24px; }
 </style>
 </head>
 <body>
 
 <!-- =====================================================================
-     LOCK SCREEN
+     LOCK SCREEN (First time Setup & Login)
      ===================================================================== -->
-<div class="lock-screen" id="lockScreen">
-  <div class="term-window">
-    <div class="term-bar">
-      <span class="term-dot r"></span>
-      <span class="term-dot y"></span>
-      <span class="term-dot g"></span>
-      <span class="term-title brand-glitch" id="lockBrand">NEXUS — SECURE SHELL</span>
-    </div>
-
-    <div class="term-body">
-      <div class="boot-seq" id="bootSeq">
-        <div class="boot-line ok"><span class="boot-tag">[SYS]</span> nexus-core v2.4.1 initialized</div>
-        <div class="boot-line ok"><span class="boot-tag">[NET]</span> secure channel established · tls1.3</div>
-        <div class="boot-line ok"><span class="boot-tag">[CRY]</span> ed25519 handshake · verified</div>
-        <div class="boot-line warn"><span class="boot-tag">[AUTH]</span> awaiting operator credentials…</div>
-      </div>
-
-      <div class="prompt-block">
-        <div class="prompt-line">
-          <span class="user">root@nexus</span><span class="sep">:</span><span class="path">~</span><span class="dollar">$</span><span class="cmd" id="promptCmd">auth --unlock</span>
-        </div>
-        <div class="input-line" id="keyField">
-          <span class="prompt-symbol">▸</span>
-          <input id="keyInput" type="password" inputmode="text" autocomplete="off"
-                 autocapitalize="off" spellcheck="false" placeholder="enter passphrase">
-          <button class="eye" id="eyeBtn">[ show ]</button>
-        </div>
-      </div>
-
-      <div class="strength" id="strength">
-        <span class="label">entropy</span>
-        <span class="bar" id="strengthBar">[░░░░░░░░░░]</span>
-        <span class="status" id="strengthLabel">—</span>
-      </div>
-
-      <div class="lock-err" id="lockErr" role="alert"></div>
-
-      <button class="term-btn" id="lockBtn">[ authenticate ]</button>
-      <button class="link-btn" id="resetKeyBtn" hidden>purge stored credential</button>
-    </div>
+<div id="lock-screen">
+  <div class="lock-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
   </div>
+  <h1 class="lock-title" id="lock-title">Welcome</h1>
+  <p class="lock-subtitle" id="lock-subtitle">Please enter your password.</p>
+  
+  <div class="input-group" id="pass-group">
+    <input type="password" id="pass-input" placeholder="••••••••" maxlength="20">
+  </div>
+  <div class="err-msg" id="err-msg">Incorrect password.</div>
+  
+  <button class="btn-primary" id="unlock-btn">Unlock</button>
 </div>
 
 <!-- =====================================================================
-     APP
+     MAIN APP (5 Pages)
      ===================================================================== -->
 <div id="app">
-
-  <header class="topbar">
-    <div class="tb-row">
-      <div class="status-pill" id="statusPill">
-        <span class="dot"></span><span id="statusText">Sync</span>
-      </div>
-
-      <button class="bot-select" id="botSelect">
-        <span class="bot-avatar" id="botAvatar">P</span>
-        <span class="bot-name" id="botName">primary_bot</span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m6 9 6 6 6-6"/>
-        </svg>
+  
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-title" id="page-title">Dashboard</div>
+    <div class="header-actions">
+      <div class="status-badge"><div class="dot"></div> Online</div>
+      <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()">
+        <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
       </button>
-
-      <button class="icon-btn" id="syncBtn" aria-label="Sync">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 11a8 8 0 0 0-13.7-5.3L3 9"/><path d="M3 4v5h5"/>
-          <path d="M4 13a8 8 0 0 0 13.7 5.3L21 15"/><path d="M21 20v-5h-5"/>
-        </svg>
-      </button>
-
-      <button class="icon-btn" id="lockNowBtn" aria-label="Lock">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="10.5" width="16" height="10.5" rx="3"/>
-          <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="status-line">
-      <div class="sitem"><span class="skey">lat</span><span class="sval" id="latencyVal">—</span></div>
-      <div class="sitem"><span class="skey">evt</span><span class="sval" id="eventsVal">0</span></div>
-      <div class="sitem"><span class="skey">queue</span><span class="sval" id="queueVal">0</span></div>
     </div>
   </header>
 
-  <main class="stage">
-
-    <!-- ---------- CONSOLE ---------- -->
-    <section class="panel active" id="panel-console">
+  <!-- Scrollable Content -->
+  <div class="app-content">
+    
+    <!-- PAGE 1: DASHBOARD -->
+    <div class="page active" id="page-dashboard">
       <div class="card">
-        <div class="card-title">dispatch <span class="mini" id="targetLabel">→ primary</span></div>
-
-        <div class="seg" id="modeSeg">
-          <button class="on" data-mode="text">text</button>
-          <button data-mode="command">cmd</button>
-          <button data-mode="json">json</button>
+        <div class="card-title">Quick Action</div>
+        <div class="form-group">
+          <label>Select Bot</label>
+          <select class="input-field" id="dash-bot-select">
+            <option value="bot1">Main Controller Bot</option>
+            <option value="bot2">Backup Node</option>
+          </select>
         </div>
-
-        <textarea class="composer" id="composer" placeholder="> type a payload…"></textarea>
-
-        <div class="composer-foot">
-          <span class="counter" id="counter">0 chars</span>
-          <button class="btn primary" id="sendBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-7 14-2-5-5-2Z"/></svg>
-            execute
-          </button>
+        <div class="form-group">
+          <label>Message Payload</label>
+          <textarea class="input-field" id="dash-msg" placeholder="Type your message or command here..."></textarea>
         </div>
+        <button class="btn-sm primary" style="width: 100%;" onclick="sendQuickMsg()">Send Request</button>
       </div>
 
       <div class="card">
-        <div class="card-title">macros</div>
-        <div class="chips" id="quickCmds">
-          <button class="chip" data-cmd="/status"><span class="c">›</span>/status</button>
-          <button class="chip" data-cmd="/ping"><span class="c">›</span>/ping</button>
-          <button class="chip" data-cmd="/health"><span class="c">›</span>/health</button>
-          <button class="chip" data-cmd="/stats"><span class="c">›</span>/stats</button>
-          <button class="chip" data-cmd="/restart"><span class="c">›</span>/restart</button>
+        <div class="card-title">Live Output</div>
+        <div style="background: var(--bg); padding: 12px; border-radius: 8px; font-family: monospace; font-size: 13px; color: var(--text-muted); height: 120px; overflow-y: auto;" id="live-output">
+          > System ready. Awaiting command.
         </div>
       </div>
+    </div>
 
-      <div class="card">
-        <div class="card-title">
-          output
-          <button class="chip" id="clearOut" style="padding:3px 9px;font-size:9.5px">clear</button>
+    <!-- PAGE 2: BOTS CONTROL -->
+    <div class="page" id="page-bots">
+      <div class="bot-item">
+        <div class="bot-icon">M</div>
+        <div class="bot-info">
+          <div class="bot-name">Main Controller</div>
+          <div class="bot-desc">@zynex_main_bot</div>
         </div>
-        <div class="console" id="consoleOut">
-          <div class="out-line dim">awaiting first request…</div>
-        </div>
+        <div class="badge active">Active</div>
       </div>
-    </section>
-
-    <!-- ---------- PRESETS / SCRIPTS ---------- -->
-    <section class="panel" id="panel-presets">
-      <div class="card">
-        <div class="card-title">
-          script library
-          <button class="btn primary sm" id="newPresetBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            new
-          </button>
+      
+      <div class="bot-item">
+        <div class="bot-icon" style="background: linear-gradient(135deg, #F59E0B, #EF4444);">B</div>
+        <div class="bot-info">
+          <div class="bot-name">Backup Node</div>
+          <div class="bot-desc">@zynex_backup_bot</div>
         </div>
-        <p class="hint" style="margin-top:0">
-          Author custom payloads — plaintext, slash-command, or raw JSON — then dispatch to any bot instantly.
+        <div class="badge" style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted);">Idle</div>
+      </div>
+
+      <button class="upload-area" onclick="alert('Connect new Bot API interface...')">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 8px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span>Connect New Bot Node</span>
+      </button>
+    </div>
+
+    <!-- PAGE 3: VAULT (FILE UPLOAD) -->
+    <div class="page" id="page-vault">
+      <input type="file" id="file-upload" style="display: none;" onchange="handleFileUpload(event)">
+      
+      <div class="upload-area" onclick="document.getElementById('file-upload').click()">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 12px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        <span style="font-weight: 600; font-size: 16px;">Upload to Secure Vault</span>
+        <span style="font-size: 12px; margin-top: 4px; opacity: 0.7;">Images, Videos, Documents</span>
+      </div>
+
+      <div class="media-grid" id="media-container">
+        <!-- Default Placeholder -->
+      </div>
+    </div>
+
+    <!-- PAGE 4: TEMPLATES (EDIT RESPONSES) -->
+    <div class="page" id="page-templates">
+      <div class="card">
+        <div class="card-title">Edit Auto-Responses</div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          Customize the messages your bots send back when a specific command is triggered.
         </p>
-      </div>
-
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-        </svg>
-        <input id="presetSearch" placeholder="grep scripts…">
-      </div>
-
-      <div class="preset-list" id="presetList"></div>
-    </section>
-
-    <!-- ---------- LOG ---------- -->
-    <section class="panel" id="panel-feed">
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-        </svg>
-        <input id="feedSearch" placeholder="grep log stream…">
-      </div>
-
-      <div class="chips" id="feedFilters" style="margin-bottom:10px">
-        <button class="chip on" data-filter="all">all</button>
-        <button class="chip" data-filter="message">msg</button>
-        <button class="chip" data-filter="command">cmd</button>
-        <button class="chip" data-filter="event">evt</button>
-        <button class="chip" data-filter="error">err</button>
-        <button class="chip" data-filter="system">sys</button>
-        <button class="chip" id="clearFeed" style="margin-left:auto;color:var(--red);border-color:rgba(255,46,99,.35)">purge</button>
-      </div>
-
-      <div class="feed" id="feedList"></div>
-    </section>
-
-    <!-- ---------- MEDIA ---------- -->
-    <section class="panel" id="panel-media">
-      <div class="card" style="padding:10px 12px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <div class="card-title" style="margin:0;border:0;padding:0">media vault</div>
-          <button class="btn primary sm" id="addMediaBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            add
-          </button>
+        
+        <div class="form-group">
+          <label>Command Trigger (e.g., /start)</label>
+          <input type="text" class="input-field" id="tpl-trigger" placeholder="/start">
         </div>
-        <p class="hint" style="margin-top:8px">
-          Files stay on your private backend — never routed through Telegram chat.
+        <div class="form-group">
+          <label>Bot Response Message</label>
+          <textarea class="input-field" id="tpl-response" placeholder="Hello! Welcome to the system."></textarea>
+        </div>
+        <button class="btn-sm primary" style="width: 100%;" onclick="saveTemplate()">Save Template</button>
+      </div>
+    </div>
+
+    <!-- PAGE 5: SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="card">
+        <div class="card-title">API Connection</div>
+        <div class="form-group">
+          <label>Backend Base URL</label>
+          <input type="url" class="input-field" id="api-url" placeholder="https://your-server.com/api">
+        </div>
+        <button class="btn-sm primary" style="width: 100%;" onclick="saveSettings()">Save Configuration</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Security</div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+          Change your app login password. Since you already set it up, only you can change it.
         </p>
+        <button class="btn-sm" style="width: 100%; border: 1px solid var(--border);" onclick="changePassword()">Change Admin Password</button>
       </div>
+    </div>
 
-      <div class="seg" id="mediaSeg">
-        <button class="on" data-type="audio">audio</button>
-        <button data-type="video">video</button>
-        <button data-type="image">image</button>
-      </div>
+  </div>
 
-      <div class="media-list" id="mediaList"></div>
-    </section>
-
-    <!-- ---------- SETTINGS ---------- -->
-    <section class="panel" id="panel-settings">
-      <div class="card">
-        <div class="card-title">identity</div>
-        <div class="field">
-          <label for="appNameInput">repo / callsign</label>
-          <input class="input" id="appNameInput" type="text" placeholder="NEXUS" maxlength="32" spellcheck="false">
-          <p class="hint">Surfaces on the boot screen and browser tab. Rewrite anytime.</p>
-        </div>
-        <button class="btn primary block" id="saveAppName">write</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">uplink</div>
-        <div class="field">
-          <label for="apiInput">api base url</label>
-          <input class="input" id="apiInput" type="url" inputmode="url"
-                 placeholder="https://your-backend.example.com" spellcheck="false">
-          <p class="hint">Empty = <b>offline / demo</b>. No secrets live in this file — the backend must verify <code>initData</code>.</p>
-        </div>
-        <button class="btn primary block" id="saveApi">commit</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">telegram context</div>
-        <div class="kv"><span>initData</span><span id="kvInitData">—</span></div>
-        <div class="kv"><span>user</span><span id="kvUser">—</span></div>
-        <div class="kv"><span>platform</span><span id="kvPlatform">—</span></div>
-        <div class="kv"><span>mode</span><span id="kvMode">—</span></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">route map</div>
-        <div class="kv"><span>status</span><span id="epStatus"></span></div>
-        <div class="kv"><span>send</span><span id="epSend"></span></div>
-        <div class="kv"><span>events</span><span id="epEvents"></span></div>
-        <div class="kv"><span>media</span><span id="epMedia"></span></div>
-        <p class="hint">Edit <code>CONFIG.endpoints</code> at the top of the script to match your server.</p>
-      </div>
-
-      <div class="card">
-        <div class="card-title">performance</div>
-        <div class="toggle-row">
-          <div>
-            <div class="t-label">Reduce motion</div>
-            <div class="t-sub">Disables scanlines & non-essential animations on older devices.</div>
-          </div>
-          <div class="switch" id="motionSwitch" role="switch" aria-checked="false"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">security</div>
-        <p class="hint" style="margin-top:0">
-          Passphrase is hashed locally (SHA-256); only the digest is persisted. This is a
-          <b>UI gate</b>, not server auth — always validate <code>initData</code> with your bot token.
-        </p>
-        <button class="btn danger block" id="resetKeyBtn2" style="margin-top:12px">purge credential</button>
-      </div>
-    </section>
-
-  </main>
-
-  <nav class="tabbar">
-    <button class="tab on" data-tab="console">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="m6.5 9 3 3-3 3"/><path d="M12.5 15h5"/>
-      </svg>
-      console
+  <!-- Bottom Navigation (5 Pages) -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="dashboard" onclick="switchPage('dashboard', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      Home
     </button>
-    <button class="tab" data-tab="presets">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3.5 4.5 8v8L12 20.5 19.5 16V8Z"/><path d="M12 3.5v17M4.5 8l7.5 4.5L19.5 8"/>
-      </svg>
-      scripts
+    <button class="nav-item" data-target="bots" onclick="switchPage('bots', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="16" r="2"></circle><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      Bots
     </button>
-    <button class="tab" data-tab="feed">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/>
-      </svg>
-      log
+    <button class="nav-item" data-target="vault" onclick="switchPage('vault', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+      Vault
     </button>
-    <button class="tab" data-tab="media">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m10 9.5 5 2.5-5 2.5z"/>
-      </svg>
-      media
+    <button class="nav-item" data-target="templates" onclick="switchPage('templates', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+      Edits
     </button>
-    <button class="tab" data-tab="settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 4.6a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/>
-      </svg>
-      cfg
+    <button class="nav-item" data-target="settings" onclick="switchPage('settings', this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      Settings
     </button>
   </nav>
 </div>
 
-<!-- =====================================================================
-     SHEET + TOAST
-     ===================================================================== -->
-<div class="sheet-wrap" id="sheetWrap" hidden>
-  <div class="sheet-backdrop" data-close></div>
-  <div class="sheet">
-    <div class="sheet-grab"></div>
-    <div id="sheetBody"></div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
 <script>
-(function(){
-'use strict';
-
 /* =====================================================================
-   0. TELEGRAM BRIDGE
+   TELEGRAM BRIDGE
    ===================================================================== */
-const TG = (window.Telegram && window.Telegram.WebApp) || null;
-const tgInitData = () => (TG && TG.initData) ? TG.initData : '';
-const tgUser     = () => (TG && TG.initDataUnsafe && TG.initDataUnsafe.user) || null;
-
-if (TG) {
-  try { TG.ready(); } catch(e){}
-  try { TG.expand(); } catch(e){}
-  try { TG.setHeaderColor('#000000'); } catch(e){}
-  try { TG.setBackgroundColor('#000000'); } catch(e){}
-  try { TG.disableVerticalSwipes && TG.disableVerticalSwipes(); } catch(e){}
+const TG = window.Telegram?.WebApp;
+if (TG) { 
+  TG.ready(); TG.expand(); 
+  TG.setHeaderColor(document.documentElement.dataset.theme === 'light' ? '#F1F5F9' : '#0F172A'); 
 }
 
 /* =====================================================================
-   1. CONFIG
+   1. THEME TOGGLE LOGIC
    ===================================================================== */
-const CONFIG = {
-  appName : localStorage.getItem('tma.appname') || 'NEXUS',
-  apiBase : localStorage.getItem('tma.api') || '',
-  endpoints: {
-    status : '/api/status',
-    send   : '/api/send',
-    events : '/api/events',
-    media  : '/api/media',
-    ping   : '/api/ping'
-  },
-  keys: {
-    hash   : 'tma.keyhash',
-    api    : 'tma.api',
-    bot    : 'tma.bot',
-    appname: 'tma.appname',
-    media  : 'tma.media',
-    presets: 'tma.presets',
-    motion : 'tma.motion'
-  },
-  feedLimit: 200
-};
-
-/* =====================================================================
-   2. STATE
-   ===================================================================== */
-let BOTS = [
-  { id:'primary', name:'primary_bot', handle:'@lab_primary', region:'eu-west',  status:'live' },
-  { id:'edge',    name:'edge_relay',  handle:'@lab_edge',    region:'ap-south', status:'live' },
-  { id:'sandbox', name:'sandbox',     handle:'@lab_sandbox', region:'local',    status:'idle' }
-];
-
-const state = {
-  locked      : true,
-  sending     : false,
-  composeMode : 'text',
-  mediaType   : 'audio',
-  filter      : 'all',
-  search      : '',
-  presetSearch: '',
-  activeBot   : localStorage.getItem(CONFIG.keys.bot) || 'primary',
-  logs        : [],
-  presets     : [],
-  media       : [],
-  latency     : null,
-  queue       : 0
-};
-
-let logSeq = 0;
-let pingTimer = null;
-
-/* =====================================================================
-   3. DOM
-   ===================================================================== */
-const $  = (s, r=document) => r.querySelector(s);
-const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
-
-const lockScreen = $('#lockScreen');
-const keyInput   = $('#keyInput');
-const keyField   = $('#keyField');
-const lockBtn    = $('#lockBtn');
-const lockErr    = $('#lockErr');
-const strength    = $('#strength');
-const strengthBar = $('#strengthBar');
-const strengthLabel = $('#strengthLabel');
-const eyeBtn     = $('#eyeBtn');
-const resetKeyBtn  = $('#resetKeyBtn');
-const resetKeyBtn2 = $('#resetKeyBtn2');
-
-const appEl      = $('#app');
-const statusPill = $('#statusPill');
-const statusText = $('#statusText');
-const botSelect  = $('#botSelect');
-const botAvatar  = $('#botAvatar');
-const botName    = $('#botName');
-const syncBtn    = $('#syncBtn');
-const lockNowBtn = $('#lockNowBtn');
-const latencyVal = $('#latencyVal');
-const eventsVal  = $('#eventsVal');
-const queueVal   = $('#queueVal');
-
-const modeSeg   = $('#modeSeg');
-const composer  = $('#composer');
-const counter   = $('#counter');
-const sendBtn   = $('#sendBtn');
-const consoleOut= $('#consoleOut');
-const targetLabel = $('#targetLabel');
-
-const presetList   = $('#presetList');
-const presetSearch = $('#presetSearch');
-
-const feedList   = $('#feedList');
-const feedSearch = $('#feedSearch');
-const feedFilters= $('#feedFilters');
-
-const mediaSeg  = $('#mediaSeg');
-const mediaList = $('#mediaList');
-const addMediaBtn = $('#addMediaBtn');
-
-const sheetWrap = $('#sheetWrap');
-const sheetBody = $('#sheetBody');
-const toastEl   = $('#toast');
-
-/* =====================================================================
-   4. UTILITIES
-   ===================================================================== */
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const esc = s => String(s)
-  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-const pad2 = n => String(n).padStart(2,'0');
-const fmtTime = t => { const d = new Date(t); return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()); };
-const uid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-const isHttp = url => /^https?:\/\//i.test(String(url || ''));
-
-let toastTimer = null;
-function toast(msg){
-  toastEl.textContent = msg;
-  toastEl.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 2000);
-}
-
-async function hashKey(str){
-  try{
-    if (window.crypto && crypto.subtle && crypto.subtle.digest){
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-      return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-    }
-  }catch(e){}
-  let h1 = 0x811c9dc5, h2 = 0x1000193;
-  for (let i=0;i<str.length;i++){
-    h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ str.charCodeAt(i), 0x85ebca6b) >>> 0;
-  }
-  return 'fb' + h1.toString(16).padStart(8,'0') + h2.toString(16).padStart(8,'0');
-}
-
-/* =====================================================================
-   5. BRANDING
-   ===================================================================== */
-function applyAppName(name){
-  name = (name || '').trim().slice(0,32) || 'NEXUS';
-  CONFIG.appName = name;
-  localStorage.setItem(CONFIG.keys.appname, name);
-  document.title = name + ' // secure shell';
-  const brand = $('#lockBrand');
-  if (brand) brand.textContent = name.toUpperCase() + ' — SECURE SHELL';
-  const input = $('#appNameInput');
-  if (input) input.value = name;
-}
-
-/* =====================================================================
-   6. MOTION
-   ===================================================================== */
-function applyMotion(reduced){
-  document.documentElement.dataset.motion = reduced ? 'reduced' : '';
-  const sw = $('#motionSwitch');
-  if (sw){
-    sw.classList.toggle('on', reduced);
-    sw.setAttribute('aria-checked', reduced ? 'true' : 'false');
-  }
-  localStorage.setItem(CONFIG.keys.motion, reduced ? '1' : '0');
-}
-
-/* =====================================================================
-   7. LOCK SCREEN
-   ===================================================================== */
-let lockMode   = 'unlock';
-let pendingKey = '';
-let eyeOpen    = false;
-
-function initLock(){
-  lockMode = localStorage.getItem(CONFIG.keys.hash) ? 'unlock' : 'setup';
-  applyLockMode();
-}
-
-function applyLockMode(){
-  const promptCmd = $('#promptCmd');
-  if (lockMode === 'setup'){
-    promptCmd.textContent = 'auth --init';
-    lockBtn.textContent = '[ initialize ]';
-    resetKeyBtn.hidden = true;
-  } else if (lockMode === 'confirm'){
-    promptCmd.textContent = 'auth --confirm';
-    lockBtn.textContent = '[ confirm ]';
-    resetKeyBtn.hidden = true;
+function toggleTheme() {
+  const html = document.documentElement;
+  const currentTheme = html.getAttribute('data-theme');
+  const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+  
+  html.setAttribute('data-theme', newTheme);
+  localStorage.setItem('app_theme', newTheme);
+  
+  // Update Icon
+  const icon = document.getElementById('theme-icon');
+  if (newTheme === 'light') {
+    icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'; // Moon
   } else {
-    promptCmd.textContent = 'auth --unlock';
-    lockBtn.textContent = '[ authenticate ]';
-    resetKeyBtn.hidden = false;
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path>'; // Sun
   }
-  keyInput.value = '';
-  keyInput.type = 'password';
-  eyeOpen = false;
-  eyeBtn.textContent = '[ show ]';
-  updateStrength();
-  clearError();
+
+  // Update Telegram Header Color
+  if (TG) {
+    TG.setHeaderColor(newTheme === 'light' ? '#F1F5F9' : '#0F172A');
+    TG.setBackgroundColor(newTheme === 'light' ? '#F1F5F9' : '#0F172A');
+  }
 }
 
-function strengthOf(v){
-  if (!v) return 0;
-  let s = Math.min(v.length, 20) * 4;
-  if (/[a-z]/.test(v)) s += 8;
-  if (/[A-Z]/.test(v)) s += 8;
-  if (/[0-9]/.test(v)) s += 8;
-  if (/[^A-Za-z0-9]/.test(v)) s += 14;
-  return Math.min(100, s);
+// Load Theme on startup
+const savedTheme = localStorage.getItem('app_theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+if (savedTheme === 'light') {
+  document.getElementById('theme-icon').innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
 }
 
-function updateStrength(){
-  const v = keyInput.value;
-  const s = strengthOf(v);
-  const total = 10;
-  const filled = Math.round(s / 100 * total);
-  let bar = '';
-  for (let i = 0; i < total; i++) bar += i < filled ? '█' : '░';
-  strengthBar.textContent = '[' + bar + ']';
+/* =====================================================================
+   2. AUTH & PASSWORD LOGIC (First time setup & Login)
+   ===================================================================== */
+const lockScreen = document.getElementById('lock-screen');
+const appScreen = document.getElementById('app');
+const passInput = document.getElementById('pass-input');
+const unlockBtn = document.getElementById('unlock-btn');
+const errMsg = document.getElementById('err-msg');
+const passGroup = document.getElementById('pass-group');
+const lockTitle = document.getElementById('lock-title');
+const lockSubtitle = document.getElementById('lock-subtitle');
 
-  strength.classList.toggle('show', v.length > 0);
+let isSetupMode = false;
 
-  let label = '—', color = 'var(--muted)';
-  if (s === 0)      { label = '—';      color = 'var(--muted)'; }
-  else if (s >= 85) { label = 'strong'; color = 'var(--green)'; }
-  else if (s >= 60) { label = 'good';   color = 'var(--green-dim)'; }
-  else if (s >= 35) { label = 'fair';   color = 'var(--amber)'; }
-  else              { label = 'weak';   color = 'var(--red)'; }
-
-  strengthLabel.textContent = label;
-  strengthLabel.style.color = color;
-  strengthBar.style.color = color;
+// Check if password exists
+if (!localStorage.getItem('admin_pass')) {
+  isSetupMode = true;
+  lockTitle.innerText = "Setup Admin Access";
+  lockSubtitle.innerText = "Set a secure password. Only you will have access.";
+  unlockBtn.innerText = "Initialize Secure App";
+} else {
+  isSetupMode = false;
+  lockTitle.innerText = "Welcome Back";
+  lockSubtitle.innerText = "Enter your admin password to unlock.";
+  unlockBtn.innerText = "Unlock Dashboard";
 }
 
-function showError(msg){
-  lockErr.textContent = msg;
-  lockErr.classList.add('show');
-  keyField.classList.remove('shake');
-  void keyField.offsetWidth;
-  keyField.classList.add('shake');
-}
-function clearError(){ lockErr.classList.remove('show'); }
-
-async function submitKey(){
-  const v = keyInput.value;
-  clearError();
-
-  if (lockMode === 'setup'){
-    if (v.length < 4){ showError('passphrase too short (min 4 chars)'); return; }
-    pendingKey = v;
-    lockMode = 'confirm';
-    applyLockMode();
-    keyInput.focus();
+unlockBtn.addEventListener('click', async () => {
+  const input = passInput.value.trim();
+  if (input.length < 4) {
+    showError("Password must be at least 4 characters.");
     return;
   }
 
-  if (lockMode === 'confirm'){
-    if (v !== pendingKey){ showError('passphrase mismatch'); return; }
-    const h = await hashKey(v);
-    localStorage.setItem(CONFIG.keys.hash, h);
-    pendingKey = '';
-    grantAccess();
-    return;
-  }
-
-  if (!v){ showError('passphrase required'); return; }
-  const stored = localStorage.getItem(CONFIG.keys.hash);
-  const h = await hashKey(v);
-  if (h === stored) grantAccess();
-  else showError('access denied · invalid passphrase');
-}
-
-function grantAccess(){
-  state.locked = false;
-  lockScreen.classList.add('out');
-  setTimeout(()=>{ lockScreen.style.display = 'none'; }, 500);
-  appEl.classList.add('in');
-  bootLab();
-}
-
-function lockNow(){
-  if (state.locked) return;
-  state.locked = true;
-  appEl.classList.remove('in');
-  lockScreen.style.display = '';
-  requestAnimationFrame(()=> lockScreen.classList.remove('out'));
-  lockMode = 'unlock';
-  applyLockMode();
-  setTimeout(()=> keyInput.focus(), 260);
-  clearInterval(pingTimer);
-}
-
-keyInput.addEventListener('input', ()=>{ updateStrength(); clearError(); });
-keyInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitKey(); });
-lockBtn.addEventListener('click', submitKey);
-eyeBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  eyeOpen = !eyeOpen;
-  keyInput.type = eyeOpen ? 'text' : 'password';
-  eyeBtn.textContent = eyeOpen ? '[ hide ]' : '[ show ]';
-  keyInput.focus();
-});
-[resetKeyBtn, resetKeyBtn2].forEach(btn => {
-  if (!btn) return;
-  btn.addEventListener('click', ()=>{
-    if (!confirm('purge stored credential?')) return;
-    localStorage.removeItem(CONFIG.keys.hash);
-    lockMode = 'setup';
-    applyLockMode();
-    if (!state.locked) lockNow();
-    toast('credential purged');
-  });
-});
-
-/* =====================================================================
-   8. NETWORK
-   ===================================================================== */
-function apiUrl(path){
-  const base = (CONFIG.apiBase || '').trim().replace(/\/+$/,'');
-  return base ? base + path : '';
-}
-
-async function apiFetch(path, options){
-  const url = apiUrl(path);
-  if (!url) throw new Error('NO_ENDPOINT');
-
-  const headers = Object.assign({
-    'Content-Type': 'application/json',
-    'X-Telegram-Init-Data': tgInitData()
-  }, (options && options.headers) || {});
-
-  const t0 = performance.now();
-  const res = await fetch(url, Object.assign({}, options, { headers }));
-  const ms = Math.round(performance.now() - t0);
-  setLatency(ms);
-
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const ct = res.headers.get('content-type') || '';
-  return ct.includes('application/json') ? res.json() : res.text();
-}
-
-function setLatency(ms){
-  state.latency = ms;
-  if (ms === null)      { latencyVal.textContent = '—';   latencyVal.style.color = ''; return; }
-  if (ms < 0)           { latencyVal.textContent = 'ERR'; latencyVal.style.color = 'var(--red)'; return; }
-  latencyVal.textContent = ms + 'ms';
-  latencyVal.style.color = ms < 200 ? 'var(--green)' : ms < 600 ? 'var(--amber)' : 'var(--red)';
-}
-
-function updateStatusPill(){
-  const hasApi = !!CONFIG.apiBase;
-  statusPill.classList.remove('warn','bad');
-  if (!hasApi){
-    statusPill.classList.add('warn');
-    statusText.textContent = 'DEMO';
-  } else if (state.latency === -1){
-    statusPill.classList.add('bad');
-    statusText.textContent = 'OFFLINE';
+  if (isSetupMode) {
+    // First time: Hash and save
+    const hashed = await hashPassword(input);
+    localStorage.setItem('admin_pass', hashed);
+    enterApp();
   } else {
-    statusText.textContent = 'LIVE';
-  }
-}
-
-async function ping(){
-  if (!CONFIG.apiBase){ setLatency(null); updateStatusPill(); return; }
-  try{
-    const t0 = performance.now();
-    await fetch(apiUrl(CONFIG.endpoints.ping), {
-      method: 'GET',
-      headers: { 'X-Telegram-Init-Data': tgInitData() },
-      cache: 'no-store'
-    });
-    setLatency(Math.round(performance.now() - t0));
-  }catch(e){
-    setLatency(-1);
-  }
-  updateStatusPill();
-}
-
-/* =====================================================================
-   9. FEED
-   ===================================================================== */
-function makeFeedNode(item){
-  const el = document.createElement('div');
-  el.className = 'fi';
-  el.dataset.kind = item.kind;
-
-  const botLabel = item.botId || '';
-  el.innerHTML =
-    '<div class="fi-head">' +
-      '<span class="fi-time">' + fmtTime(item.t) + '</span>' +
-      '<span class="fi-kind">' + esc(item.kind) + '</span>' +
-      (botLabel ? '<span class="fi-bot">' + esc(botLabel) + '</span>' : '') +
-    '</div>' +
-    '<div class="fi-text"></div>';
-  el.querySelector('.fi-text').textContent = item.text;
-  return el;
-}
-
-function matchesFilter(i){
-  if (state.filter !== 'all' && i.kind !== state.filter) return false;
-  if (state.search){
-    const q = state.search.toLowerCase();
-    const hay = (i.text + ' ' + i.kind + ' ' + (i.botId || '')).toLowerCase();
-    if (!hay.includes(q)) return false;
-  }
-  return true;
-}
-
-function scrollFeedBottom(){
-  const p = $('#panel-feed');
-  p.scrollTop = p.scrollHeight;
-}
-
-function log(kind, text, botId){
-  const item = {
-    id: ++logSeq,
-    kind,
-    text: String(text),
-    botId: botId || state.activeBot,
-    t: Date.now()
-  };
-  state.logs.push(item);
-  if (state.logs.length > CONFIG.feedLimit) state.logs.shift();
-
-  eventsVal.textContent = state.logs.length;
-
-  if (matchesFilter(item)){
-    const p = $('#panel-feed');
-    const nearBottom = (p.scrollHeight - p.scrollTop - p.clientHeight) < 120;
-    feedList.appendChild(makeFeedNode(item));
-    while (feedList.children.length > CONFIG.feedLimit) feedList.removeChild(feedList.firstChild);
-    if (nearBottom) scrollFeedBottom();
-  }
-}
-
-function renderFeed(){
-  feedList.innerHTML = '';
-  const frag = document.createDocumentFragment();
-  state.logs.filter(matchesFilter).forEach(i => frag.appendChild(makeFeedNode(i)));
-  feedList.appendChild(frag);
-  scrollFeedBottom();
-}
-
-/* =====================================================================
-   10. OUTPUT CONSOLE
-   ===================================================================== */
-function out(text, cls){
-  const d = document.createElement('div');
-  d.className = 'out-line' + (cls ? ' ' + cls : '');
-  d.textContent = text;
-  consoleOut.appendChild(d);
-  while (consoleOut.children.length > 120) consoleOut.removeChild(consoleOut.firstChild);
-  consoleOut.scrollTop = consoleOut.scrollHeight;
-}
-
-/* =====================================================================
-   11. COMPOSER / SEND
-   ===================================================================== */
-const PLACEHOLDERS = {
-  text   : '> type a payload…',
-  command: '> /status  or  /broadcast hello',
-  json   : '> { "action": "notify", "chat_id": 0, "text": "hi" }'
-};
-
-function setComposeMode(mode){
-  state.composeMode = mode;
-  $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  composer.placeholder = PLACEHOLDERS[mode];
-}
-modeSeg.addEventListener('click', e => {
-  const b = e.target.closest('button[data-mode]');
-  if (b) setComposeMode(b.dataset.mode);
-});
-
-composer.addEventListener('input', ()=>{
-  counter.textContent = composer.value.length + ' chars';
-});
-
-$('#quickCmds').addEventListener('click', e => {
-  const b = e.target.closest('button[data-cmd]');
-  if (!b) return;
-  setComposeMode('command');
-  composer.value = b.dataset.cmd;
-  composer.dispatchEvent(new Event('input'));
-  composer.focus();
-});
-
-function setSending(v){
-  state.sending = v;
-  sendBtn.disabled = v;
-  sendBtn.innerHTML = v
-    ? '<span class="spinner"></span> sending…'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-7 14-2-5-5-2Z"/></svg> execute';
-}
-
-async function sendPayload(){
-  if (state.sending) return;
-
-  const raw = composer.value.trim();
-  if (!raw){ toast('empty payload'); composer.focus(); return; }
-
-  let payload;
-  if (state.composeMode === 'json'){
-    try { payload = JSON.parse(raw); }
-    catch(err){
-      log('error', 'invalid JSON → ' + err.message);
-      out('parse error: ' + err.message, 'bad');
-      toast('invalid json');
-      return;
-    }
-  } else if (state.composeMode === 'command'){
-    payload = { type:'command', command: raw.startsWith('/') ? raw : '/' + raw };
-  } else {
-    payload = { type:'message', text: raw };
-  }
-
-  const body = {
-    bot      : state.activeBot,
-    initData : tgInitData(),
-    user     : (()=>{ const u = tgUser(); return u ? { id:u.id, username:u.username||null } : null; })(),
-    payload  : payload,
-    ts       : Date.now()
-  };
-
-  setSending(true);
-  state.queue++;
-  queueVal.textContent = state.queue;
-  log('command', '→ ' + state.activeBot + ' · ' + state.composeMode + ': ' + raw.slice(0, 160));
-  out('POST ' + (apiUrl(CONFIG.endpoints.send) || '(demo)'));
-  out(JSON.stringify(body, null, 2));
-
-  try{
-    let res;
-    if (!CONFIG.apiBase){
-      await sleep(380 + Math.random() * 320);
-      res = {
-        ok: true,
-        demo: true,
-        echo: payload,
-        bot: state.activeBot,
-        received_at: new Date().toISOString()
-      };
-      log('system', 'demo mode — no api endpoint. response simulated locally.');
+    // Subsequent times: Compare hashes
+    const hashed = await hashPassword(input);
+    if (hashed === localStorage.getItem('admin_pass')) {
+      enterApp();
     } else {
-      res = await apiFetch(CONFIG.endpoints.send, { method:'POST', body: JSON.stringify(body) });
+      showError("Incorrect password. Access Denied.");
     }
-
-    out('200 OK', 'ok');
-    out(typeof res === 'string' ? res : JSON.stringify(res, null, 2), 'ok');
-    log('event', 'response: ' + (typeof res === 'string' ? res : JSON.stringify(res)).slice(0, 300));
-  }catch(err){
-    if (err.message === 'NO_ENDPOINT'){
-      out('no api endpoint configured. open cfg → uplink.', 'bad');
-      log('error', 'no api endpoint configured.');
-    } else {
-      out(err.message, 'bad');
-      log('error', 'send failed: ' + err.message);
-    }
-    setLatency(-1);
-    updateStatusPill();
-  }finally{
-    setSending(false);
-    state.queue = Math.max(0, state.queue - 1);
-    queueVal.textContent = state.queue;
   }
-}
-
-sendBtn.addEventListener('click', sendPayload);
-composer.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') sendPayload();
 });
 
-$('#clearOut').addEventListener('click', ()=>{
-  consoleOut.innerHTML = '<div class="out-line dim">output cleared</div>';
+passInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') unlockBtn.click();
 });
 
-/* =====================================================================
-   12. PRESETS / SCRIPTS
-   ===================================================================== */
-function loadPresets(){
-  const raw = localStorage.getItem(CONFIG.keys.presets);
-  if (raw === null){
-    const seed = [
-      { id:uid(), name:'health_check', mode:'command', payload:'/health', createdAt:Date.now() },
-      { id:uid(), name:'broadcast_notice', mode:'text', payload:'scheduled maintenance in 5 minutes. bot will be briefly unavailable.', createdAt:Date.now() },
-      { id:uid(), name:'custom_notify', mode:'json', payload:'{\n  "action": "notify",\n  "chat_id": 0,\n  "text": "hello from the lab"\n}', createdAt:Date.now() }
-    ];
-    localStorage.setItem(CONFIG.keys.presets, JSON.stringify(seed));
-    return seed;
-  }
-  try { return JSON.parse(raw) || []; }
-  catch(e){ return []; }
-}
-function savePresets(){ localStorage.setItem(CONFIG.keys.presets, JSON.stringify(state.presets)); }
-
-function renderPresets(){
-  const q = state.presetSearch.toLowerCase();
-  const list = state.presets.filter(p =>
-    !q || p.name.toLowerCase().includes(q) || p.payload.toLowerCase().includes(q)
-  );
-
-  if (!list.length){
-    presetList.innerHTML =
-      '<div class="empty-state">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
-          '<path d="M12 3.5 4.5 8v8L12 20.5 19.5 16V8Z"/><path d="M12 3.5v17M4.5 8l7.5 4.5L19.5 8"/>' +
-        '</svg>' +
-        '<p>' + (q ? 'no matching scripts' : 'no scripts defined') + '</p>' +
-        '<small>' + (q ? 'try a different grep.' : 'tap new to author your first payload.') + '</small>' +
-      '</div>';
-    return;
-  }
-
-  presetList.innerHTML = list.map(p => {
-    const preview = (p.payload.length > 180) ? p.payload.slice(0,180) + '…' : p.payload;
-    return '<div class="preset-card" data-id="' + esc(p.id) + '">' +
-      '<div class="preset-head">' +
-        '<span class="mode-badge ' + esc(p.mode) + '">' + esc(p.mode) + '</span>' +
-        '<span class="preset-name">' + esc(p.name) + '</span>' +
-      '</div>' +
-      '<div class="preset-preview">' + esc(preview) + '</div>' +
-      '<div class="preset-actions">' +
-        '<button class="chip send" data-act="send">run</button>' +
-        '<button class="chip" data-act="edit">edit</button>' +
-        '<button class="chip del" data-act="del">del</button>' +
-      '</div>' +
-    '</div>';
-  }).join('');
+function showError(msg) {
+  errMsg.innerText = msg;
+  errMsg.classList.add('show');
+  passGroup.classList.remove('shake');
+  void passGroup.offsetWidth; // trigger reflow
+  passGroup.classList.add('shake');
+  passInput.value = '';
 }
 
-function openPresetEditor(existing){
-  const isEdit = !!existing;
-  const p = existing || { name:'', mode:'command', payload:'' };
+function enterApp() {
+  lockScreen.classList.add('hidden');
+  appScreen.classList.add('active');
+}
 
-  const html =
-    '<div class="sheet-title">' + (isEdit ? 'edit script' : 'new script') + '</div>' +
-    '<div class="field">' +
-      '<label>name</label>' +
-      '<input class="input" id="pName" placeholder="restart_bot" maxlength="48" value="' + esc(p.name) + '">' +
-    '</div>' +
-    '<div class="field">' +
-      '<label>mode</label>' +
-      '<div class="mode-pills" id="pModes">' +
-        '<button class="mode-pill' + (p.mode==='text'?' on':'') + '" data-m="text">text</button>' +
-        '<button class="mode-pill' + (p.mode==='command'?' on':'') + '" data-m="command">cmd</button>' +
-        '<button class="mode-pill' + (p.mode==='json'?' on':'') + '" data-m="json">json</button>' +
-      '</div>' +
-    '</div>' +
-    '<div class="field">' +
-      '<label>payload</label>' +
-      '<textarea class="composer" id="pPayload" style="min-height:130px" placeholder="> your payload…">' + esc(p.payload) + '</textarea>' +
-      '<p class="hint" id="pHint"></p>' +
-    '</div>' +
-    '<div style="display:flex;gap:8px;margin-top:12px">' +
-      '<button class="btn ghost block" data-close>cancel</button>' +
-      '<button class="btn primary block" id="pSave">' + (isEdit ? 'update' : 'create') + '</button>' +
-    '</div>';
+// Simple SHA-256 Hash function
+async function hashPassword(str) {
+  if (!window.crypto || !crypto.subtle) return str; // fallback
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
-  openSheet(html);
-
-  let chosenMode = p.mode;
-  const hints = {
-    text: 'plain text → { type: "message", text }',
-    command: 'bot command → { type: "command", command }. leading / added automatically.',
-    json: 'raw json → must be valid or it will be rejected before dispatch.'
-  };
-  function updateHint(){ $('#pHint').textContent = '› ' + (hints[chosenMode] || ''); }
-  updateHint();
-
-  $$('#pModes .mode-pill').forEach(btn => {
-    btn.addEventListener('click', ()=>{
-      chosenMode = btn.dataset.m;
-      $$('#pModes .mode-pill').forEach(b => b.classList.toggle('on', b === btn));
-      updateHint();
-    });
-  });
-
-  $('#pSave').addEventListener('click', ()=>{
-    const name = ($('#pName').value || '').trim();
-    const payload = $('#pPayload').value;
-    if (!name){ toast('name required'); $('#pName').focus(); return; }
-    if (!payload.trim()){ toast('payload empty'); $('#pPayload').focus(); return; }
-    if (chosenMode === 'json'){
-      try { JSON.parse(payload); }
-      catch(err){ toast('invalid json'); return; }
-    }
-
-    if (isEdit){
-      const idx = state.presets.findIndex(x => x.id === existing.id);
-      if (idx >= 0){
-        state.presets[idx] = Object.assign({}, state.presets[idx], {
-          name, mode: chosenMode, payload
+function changePassword() {
+  const oldPass = prompt("Enter CURRENT password:");
+  if (!oldPass) return;
+  
+  hashPassword(oldPass).then(hashed => {
+    if (hashed === localStorage.getItem('admin_pass')) {
+      const newPass = prompt("Enter NEW password:");
+      if (newPass && newPass.length >= 4) {
+        hashPassword(newPass).then(newHashed => {
+          localStorage.setItem('admin_pass', newHashed);
+          alert("Password updated successfully!");
         });
+      } else {
+        alert("New password must be at least 4 characters.");
       }
     } else {
-      state.presets.unshift({
-        id: uid(), name, mode: chosenMode, payload, createdAt: Date.now()
-      });
+      alert("Incorrect current password.");
     }
-    savePresets();
-    renderPresets();
-    closeSheet();
-    toast(isEdit ? 'script updated' : 'script created');
-    log('system', (isEdit ? 'updated' : 'created') + ' script "' + name + '"');
   });
 }
 
-function sendPreset(p){
-  setComposeMode(p.mode);
-  composer.value = p.payload;
-  counter.textContent = composer.value.length + ' chars';
-  switchTab('console');
-  setTimeout(()=> sendPayload(), 160);
+/* =====================================================================
+   3. NAVIGATION LOGIC (Step-by-step Pages)
+   ===================================================================== */
+function switchPage(pageId, btnElement) {
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  // Show target page
+  document.getElementById(`page-${pageId}`).classList.add('active');
+  
+  // Update nav buttons
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  btnElement.classList.add('active');
+
+  // Update Header Title
+  const titles = {
+    'dashboard': 'Dashboard',
+    'bots': 'Bot Control',
+    'vault': 'Secure Vault',
+    'templates': 'Edit Responses',
+    'settings': 'Settings'
+  };
+  document.getElementById('page-title').innerText = titles[pageId];
 }
-
-presetList.addEventListener('click', e => {
-  const card = e.target.closest('.preset-card');
-  if (!card) return;
-  const id = card.dataset.id;
-  const p = state.presets.find(x => x.id === id);
-  if (!p) return;
-
-  const actBtn = e.target.closest('[data-act]');
-  const act = actBtn ? actBtn.dataset.act : 'send';
-
-  if (act === 'send') sendPreset(p);
-  else if (act === 'edit') openPresetEditor(p);
-  else if (act === 'del'){
-    if (!confirm('delete script "' + p.name + '"?')) return;
-    state.presets = state.presets.filter(x => x.id !== id);
-    savePresets();
-    renderPresets();
-    toast('script deleted');
-  }
-});
-
-let presetSearchTimer = null;
-presetSearch.addEventListener('input', ()=>{
-  clearTimeout(presetSearchTimer);
-  presetSearchTimer = setTimeout(()=>{
-    state.presetSearch = presetSearch.value.trim();
-    renderPresets();
-  }, 150);
-});
-
-$('#newPresetBtn').addEventListener('click', ()=> openPresetEditor(null));
 
 /* =====================================================================
-   13. MEDIA MANAGER
+   4. DASHBOARD & MESSAGING LOGIC
    ===================================================================== */
-const MEDIA_ICONS = {
-  audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
-  video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="14" height="13" rx="3"/><path d="m16.5 10 5-2.5v9l-5-2.5z"/></svg>',
-  image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>'
-};
+function sendQuickMsg() {
+  const msg = document.getElementById('dash-msg').value;
+  const outputBox = document.getElementById('live-output');
+  
+  if (!msg.trim()) return;
 
-function loadMedia(){
-  try{
-    const raw = localStorage.getItem(CONFIG.keys.media);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  }catch(e){ return []; }
-}
-function saveMediaLocal(){
-  try{ localStorage.setItem(CONFIG.keys.media, JSON.stringify(state.media)); }
-  catch(e){ /* quota */ }
+  outputBox.innerHTML += `<br><span style="color: var(--primary);">> Sent: ${msg}</span>`;
+  document.getElementById('dash-msg').value = '';
+
+  setTimeout(() => {
+    outputBox.innerHTML += `<br><span style="color: var(--success);">> Bot Response: Message delivered successfully.</span>`;
+    outputBox.scrollTop = outputBox.scrollHeight;
+  }, 1000);
 }
 
-function renderMedia(){
-  const list = state.media.filter(m => m.type === state.mediaType);
+/* =====================================================================
+   5. VAULT / FILE UPLOAD LOGIC
+   ===================================================================== */
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
 
-  if (!list.length){
-    mediaList.innerHTML =
-      '<div class="empty-state">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
-          '<rect x="2.5" y="4.5" width="19" height="15" rx="3"/>' +
-          '<circle cx="8" cy="10" r="1.6"/>' +
-          '<path d="m3 17 5-4 4 3.5 3-2.5 6 3.5"/>' +
-        '</svg>' +
-        '<p>no ' + esc(state.mediaType) + ' items yet</p>' +
-        '<small>tap “add” to register a URL from your private backend.</small>' +
-      '</div>';
-    return;
+  const fileURL = URL.createObjectURL(file);
+  const fileType = file.type.split('/')[0]; // image, video, etc.
+  
+  const container = document.getElementById('media-container');
+  const card = document.createElement('div');
+  card.className = 'media-card';
+
+  let previewContent = '';
+  if (fileType === 'image') {
+    previewContent = `<img src="${fileURL}" alt="${file.name}">`;
+  } else if (fileType === 'video') {
+    previewContent = `<video src="${fileURL}" muted></video>`;
+  } else {
+    previewContent = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>`;
   }
 
-  mediaList.innerHTML = list.map(m => {
-    const hasSrc = !!m.src;
-    return '<div class="mc" data-id="' + esc(m.id) + '">' +
-      '<div class="mc-thumb' + (hasSrc ? '' : ' nosrc') + '">' + MEDIA_ICONS[m.type] + '</div>' +
-      '<div class="mc-info">' +
-        '<div class="mc-title">' + esc(m.title) + '</div>' +
-        '<div class="mc-meta">' + esc(m.meta || (hasSrc ? 'external source' : 'no source')) + '</div>' +
-      '</div>' +
-      '<div class="mc-actions">' +
-        '<button class="mc-btn play" data-act="play" aria-label="Play">' +
-          '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>' +
-        '</button>' +
-        '<button class="mc-btn" data-act="edit" aria-label="Edit">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
-        '</button>' +
-        '<button class="mc-btn del" data-act="del" aria-label="Delete">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg>' +
-        '</button>' +
-      '</div>' +
-    '</div>';
-  }).join('');
-}
+  card.innerHTML = `
+    <div class="media-preview">${previewContent}</div>
+    <div class="media-info">
+      <div class="media-name" title="${file.name}">${file.name}</div>
+      <div class="media-actions">
+        <span class="action-icon" style="color: var(--primary);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </span>
+        <span class="action-icon" style="color: var(--danger); cursor: pointer;" onclick="this.closest('.media-card').remove()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        </span>
+      </div>
+    </div>
+  `;
 
-function setMediaType(type){
-  state.mediaType = type;
-  $$('#mediaSeg button').forEach(b => b.classList.toggle('on', b.dataset.type === type));
-  renderMedia();
-}
-
-mediaSeg.addEventListener('click', e => {
-  const b = e.target.closest('button[data-type]');
-  if (b) setMediaType(b.dataset.type);
-});
-
-/* Media editor sheet */
-function openMediaEditor(existing){
-  const isEdit = !!existing;
-  const m = existing || { type: state.mediaType, title:'', meta:'', src:'' };
-
-  const html =
-    '<div class="sheet-title">' + (isEdit ? 'edit media' : 'add media') + '</div>' +
-    '<div class="field">' +
-      '<label>type</label>' +
-      '<div class="mode-pills" id="mTypes">' +
-        '<button class="mode-pill' + (m.type==='audio'?' on':'') + '" data-t="audio">audio</button>' +
-        '<button class="mode-pill' + (m.type==='video'?' on':'') + '" data-t="video">video</button>' +
-        '<button class="mode-pill' + (m.type==='image'?' on':'') + '" data-t="image">image</button>' +
-      '</div>' +
-    '</div>' +
-    '<div class="field">' +
-      '<label>title</label>' +
-      '<input class="input" id="mTitle" maxlength="60" placeholder="voice_note_01" value="' + esc(m.title) + '">' +
-    '</div>' +
-    '<div class="field">' +
-      '<label>source url</label>' +
-      '<input class="input" id="mSrc" type="url" inputmode="url" placeholder="https://cdn.example.com/file.mp3" value="' + esc(m.src) + '">' +
-      '<p class="hint">Hosted on your own private backend — never sent to Telegram chat.</p>' +
-    '</div>' +
-    '<div class="field">' +
-      '<label>note (optional)</label>' +
-      '<input class="input" id="mMeta" maxlength="60" placeholder="0:14 · bot voice" value="' + esc(m.meta) + '">' +
-    '</div>' +
-    '<div style="display:flex;gap:8px;margin-top:14px">' +
-      '<button class="btn ghost block" data-close>cancel</button>' +
-      '<button class="btn primary block" id="mSave">' + (isEdit ? 'update' : 'add') + '</button>' +
-    '</div>';
-
-  openSheet(html);
-
-  let chosen = m.type;
-  $$('#mTypes .mode-pill').forEach(btn => {
-    btn.addEventListener('click', ()=>{
-      chosen = btn.dataset.t;
-      $$('#mTypes .mode-pill').forEach(b => b.classList.toggle('on', b === btn));
-    });
-  });
-
-  $('#mSave').addEventListener('click', async ()=>{
-    const title = ($('#mTitle').value || '').trim();
-    const src   = ($('#mSrc').value || '').trim();
-    const meta  = ($('#mMeta').value || '').trim();
-
-    if (!title){ toast('title required'); $('#mTitle').focus(); return; }
-    if (src && !isHttp(src)){ toast('url must start with http(s)://'); $('#mSrc').focus(); return; }
-
-    const item = {
-      id: isEdit ? existing.id : uid(),
-      type: chosen,
-      title,
-      meta,
-      src,
-      createdAt: isEdit ? existing.createdAt : Date.now()
-    };
-
-    if (isEdit){
-      const idx = state.media.findIndex(x => x.id === existing.id);
-      if (idx >= 0) state.media[idx] = item;
-    } else {
-      state.media.unshift(item);
-    }
-    saveMediaLocal();
-    setMediaType(chosen);
-    closeSheet();
-    toast(isEdit ? 'media updated' : 'media added');
-    log(isEdit ? 'system' : 'event',
-        (isEdit ? 'updated' : 'added') + ' ' + chosen + ' media "' + title + '"');
-
-    if (CONFIG.apiBase){
-      try{
-        await apiFetch(CONFIG.endpoints.media, {
-          method: isEdit ? 'PUT' : 'POST',
-          body: JSON.stringify({
-            action: isEdit ? 'update' : 'create',
-            media: item,
-            initData: tgInitData()
-          })
-        });
-      }catch(e){
-        log('error', 'backend media sync failed: ' + e.message);
-      }
-    }
-  });
-}
-
-/* Media preview sheet */
-function openMediaPreview(m){
-  const body = (()=>{
-    if (!m.src){
-      return '<div class="no-src">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
-          '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>' +
-        '</svg>' +
-        '<strong>no source attached</strong>' +
-        'tap edit to add a url.' +
-      '</div>';
-    }
-    if (m.type === 'audio') return '<audio src="' + esc(m.src) + '" controls autoplay style="width:100%"></audio>';
-    if (m.type === 'video') return '<video src="' + esc(m.src) + '" controls autoplay playsinline style="width:100%"></video>';
-    if (m.type === 'image') return '<img src="' + esc(m.src) + '" alt="">';
-    return '';
-  })();
-
-  const html =
-    '<div class="sheet-title">' + esc(m.title) + '</div>' +
-    '<div class="media-preview">' + body + '</div>' +
-    '<div class="kv"><span>type</span><span>' + esc(m.type) + '</span></div>' +
-    '<div class="kv"><span>meta</span><span>' + esc(m.meta || '—') + '</span></div>' +
-    '<div class="kv"><span>source</span><span>' + esc(m.src || 'none') + '</span></div>' +
-    '<div style="display:flex;gap:8px;margin-top:14px">' +
-      '<button class="btn ghost block" data-close>close</button>' +
-      '<button class="btn primary block" id="mPrevEdit">edit</button>' +
-    '</div>';
-
-  openSheet(html);
-  $('#mPrevEdit').addEventListener('click', ()=>{
-    closeSheet();
-    setTimeout(()=> openMediaEditor(m), 320);
-  });
-}
-
-async function deleteMedia(id){
-  const m = state.media.find(x => x.id === id);
-  if (!m) return;
-  if (!confirm('delete "' + m.title + '" from the vault?')) return;
-
-  state.media = state.media.filter(x => x.id !== id);
-  saveMediaLocal();
-  renderMedia();
-  toast('media removed');
-  log('system', 'removed ' + m.type + ' media "' + m.title + '"');
-
-  if (CONFIG.apiBase){
-    try{
-      await apiFetch(CONFIG.endpoints.media, {
-        method: 'DELETE',
-        body: JSON.stringify({
-          action: 'delete',
-          id: m.id,
-          initData: tgInitData()
-        })
-      });
-    }catch(e){
-      log('error', 'backend media delete failed: ' + e.message);
-    }
-  }
-}
-
-mediaList.addEventListener('click', e => {
-  const card = e.target.closest('.mc');
-  if (!card) return;
-  const id = card.dataset.id;
-  const m = state.media.find(x => x.id === id);
-  if (!m) return;
-
-  const btn = e.target.closest('[data-act]');
-  const act = btn ? btn.dataset.act : 'play';
-
-  if (act === 'del') deleteMedia(id);
-  else if (act === 'edit') openMediaEditor(m);
-  else openMediaPreview(m);
-});
-
-addMediaBtn.addEventListener('click', ()=> openMediaEditor(null));
-
-/* =====================================================================
-   14. SHEET / BOT SELECTOR
-   ===================================================================== */
-function openSheet(html){
-  sheetBody.innerHTML = html;
-  sheetWrap.hidden = false;
-  requestAnimationFrame(()=> sheetWrap.classList.add('open'));
-}
-function closeSheet(){
-  sheetWrap.classList.remove('open');
-  setTimeout(()=>{ sheetWrap.hidden = true; sheetBody.innerHTML = ''; }, 350);
-}
-sheetWrap.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) closeSheet(); });
-
-function botInitial(name){ return (name || 'B').trim().charAt(0).toUpperCase(); }
-
-function renderActiveBot(){
-  const bot = BOTS.find(b => b.id === state.activeBot) || BOTS[0];
-  state.activeBot = bot.id;
-  botName.textContent = bot.name;
-  botAvatar.textContent = botInitial(bot.name);
-  targetLabel.textContent = '→ ' + bot.id;
-}
-
-botSelect.addEventListener('click', ()=>{
-  const html = '<div class="sheet-title">select node</div>' +
-    BOTS.map(b =>
-      '<button class="sheet-item' + (b.id === state.activeBot ? ' on' : '') + '" data-bot="' + esc(b.id) + '">' +
-        '<span class="bot-avatar">' + esc(botInitial(b.name)) + '</span>' +
-        '<span class="si-body">' +
-          '<span class="si-title">' + esc(b.name) + '</span>' +
-          '<span class="si-sub">' + esc(b.handle) + ' · ' + esc(b.region) + ' · ' + esc(b.status) + '</span>' +
-        '</span>' +
-        (b.id === state.activeBot
-          ? '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 5 5 9-10"/></svg>'
-          : '') +
-      '</button>'
-    ).join('');
-  openSheet(html);
-});
-
-sheetBody.addEventListener('click', e => {
-  const b = e.target.closest('button[data-bot]');
-  if (!b) return;
-  state.activeBot = b.dataset.bot;
-  localStorage.setItem(CONFIG.keys.bot, state.activeBot);
-  renderActiveBot();
-  closeSheet();
-  log('system', 'active node → ' + state.activeBot);
-});
-
-/* =====================================================================
-   15. SETTINGS
-   ===================================================================== */
-function refreshSettings(){
-  $('#apiInput').value = CONFIG.apiBase;
-  $('#appNameInput').value = CONFIG.appName;
-
-  const u = tgUser();
-  const id = tgInitData();
-  $('#kvInitData').textContent = id ? ('present · ' + id.length + ' chars') : 'not available';
-  $('#kvInitData').style.color = id ? 'var(--green)' : 'var(--amber)';
-  $('#kvUser').textContent = u ? ((u.username ? '@' + u.username : (u.first_name || 'user')) + ' · ' + u.id) : '—';
-  $('#kvPlatform').textContent = (TG && TG.platform) ? TG.platform : 'browser';
-  $('#kvMode').textContent = CONFIG.apiBase ? 'live api' : 'demo (local)';
-
-  $('#epStatus').textContent = CONFIG.endpoints.status;
-  $('#epSend').textContent   = CONFIG.endpoints.send;
-  $('#epEvents').textContent = CONFIG.endpoints.events;
-  $('#epMedia').textContent  = CONFIG.endpoints.media;
-}
-
-$('#saveAppName').addEventListener('click', ()=>{
-  const name = $('#appNameInput').value.trim();
-  if (!name){ toast('name required'); return; }
-  applyAppName(name);
-  log('system', 'callsign set to "' + name + '"');
-  toast('identity updated');
-});
-
-$('#saveApi').addEventListener('click', ()=>{
-  let v = $('#apiInput').value.trim().replace(/\/+$/,'');
-  if (v && !isHttp(v)){
-    toast('url must start with http(s)://');
-    return;
-  }
-  CONFIG.apiBase = v;
-  localStorage.setItem(CONFIG.keys.api, v);
-  refreshSettings();
-  updateStatusPill();
-  log('system', v ? ('uplink → ' + v) : 'uplink cleared — demo mode.');
-  toast(v ? 'uplink committed' : 'demo mode');
-  ping();
-});
-
-$('#motionSwitch').addEventListener('click', ()=>{
-  const reduced = document.documentElement.dataset.motion !== 'reduced';
-  applyMotion(reduced);
-  toast(reduced ? 'reduced motion' : 'motion restored');
-});
-
-/* =====================================================================
-   16. TABS
-   ===================================================================== */
-const panelIds = {
-  console : '#panel-console',
-  presets : '#panel-presets',
-  feed    : '#panel-feed',
-  media   : '#panel-media',
-  settings: '#panel-settings'
-};
-
-function switchTab(name){
-  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
-  Object.keys(panelIds).forEach(k => {
-    $(panelIds[k]).classList.toggle('active', k === name);
-  });
-  if (name === 'settings') refreshSettings();
-  if (name === 'feed') scrollFeedBottom();
-  if (name === 'presets') renderPresets();
-  if (name === 'media') renderMedia();
-}
-
-$$('.tab').forEach(tab => {
-  tab.addEventListener('click', ()=> switchTab(tab.dataset.tab));
-});
-
-/* =====================================================================
-   17. FEED CONTROLS
-   ===================================================================== */
-feedFilters.addEventListener('click', e => {
-  const chip = e.target.closest('.chip[data-filter]');
-  if (!chip) return;
-  state.filter = chip.dataset.filter;
-  $$('#feedFilters .chip[data-filter]').forEach(c => c.classList.toggle('on', c === chip));
-  renderFeed();
-});
-
-let searchTimer = null;
-feedSearch.addEventListener('input', ()=>{
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(()=>{
-    state.search = feedSearch.value.trim();
-    renderFeed();
-  }, 180);
-});
-
-$('#clearFeed').addEventListener('click', ()=>{
-  state.logs = [];
-  feedList.innerHTML = '';
-  eventsVal.textContent = '0';
-  toast('log purged');
-});
-
-/* =====================================================================
-   18. TOPBAR ACTIONS
-   ===================================================================== */
-lockNowBtn.addEventListener('click', lockNow);
-
-syncBtn.addEventListener('click', async ()=>{
-  syncBtn.classList.add('spin');
-  await ping();
-  await sleep(400);
-  syncBtn.classList.remove('spin');
-  log('system', 'sync complete · ' + (CONFIG.apiBase ? 'live uplink' : 'demo mode'));
-  toast('synced');
-});
-
-/* =====================================================================
-   19. BOOT
-   ===================================================================== */
-function bootLab(){
-  renderActiveBot();
-  refreshSettings();
-  updateStatusPill();
-  setComposeMode('text');
-  setMediaType('audio');
-  renderFeed();
-  renderPresets();
-  renderMedia();
-
-  out('nexus // secure shell online', 'ok');
-  out('uplink: ' + (CONFIG.apiBase || 'demo mode (no backend)'), CONFIG.apiBase ? 'ok' : 'dim');
-  out('initData: ' + (tgInitData() ? 'present · ' + tgInitData().length + ' bytes' : 'absent'), tgInitData() ? 'ok' : 'dim');
-  out('node: ' + state.activeBot);
-
-  log('system', 'session unlocked · node=' + state.activeBot);
-  log('system', CONFIG.apiBase
-    ? ('uplink established · ' + CONFIG.apiBase)
-    : 'demo mode — set api base url in cfg to go live.');
-
-  ping();
-  clearInterval(pingTimer);
-  pingTimer = setInterval(()=>{ if (!state.locked) ping(); }, 20000);
+  container.insertBefore(card, container.firstChild);
+  event.target.value = ''; // Reset input
 }
 
 /* =====================================================================
-   20. PUBLIC BRIDGE
+   6. TEMPLATES LOGIC
    ===================================================================== */
-window.LAB = {
-  log, toast, applyAppName,
-  setBots(list){ if (Array.isArray(list) && list.length){ BOTS = list; renderActiveBot(); } },
-  setActiveBot(id){ if (BOTS.some(b => b.id === id)){ state.activeBot = id; renderActiveBot(); } },
-  setMedia(list){
-    if (!Array.isArray(list)) return;
-    state.media = list;
-    saveMediaLocal();
-    renderMedia();
-  },
-  addMedia(item){
-    if (!item || !item.type || !item.title) return;
-    state.media.unshift({
-      id: uid(),
-      type: item.type,
-      title: item.title,
-      meta: item.meta || '',
-      src: item.src || '',
-      createdAt: Date.now()
-    });
-    saveMediaLocal();
-    renderMedia();
-  },
-  setApiBase(url){
-    CONFIG.apiBase = (url || '').trim().replace(/\/+$/,'');
-    localStorage.setItem(CONFIG.keys.api, CONFIG.apiBase);
-    refreshSettings();
-    updateStatusPill();
-  },
-  addPreset(p){ if (p && p.name && p.payload){ state.presets.unshift(Object.assign({id:uid(), createdAt:Date.now(), mode:'text'}, p)); savePresets(); renderPresets(); } },
-  endpoints: CONFIG.endpoints,
-  tgInitData,
-  tgUser,
-  getState(){ return state; },
-  lock: lockNow
-};
+function saveTemplate() {
+  const trigger = document.getElementById('tpl-trigger').value;
+  const response = document.getElementById('tpl-response').value;
+  if(!trigger || !response) return alert("Please fill both fields.");
+  
+  let templates = JSON.parse(localStorage.getItem('bot_templates') || '{}');
+  templates[trigger] = response;
+  localStorage.setItem('bot_templates', JSON.stringify(templates));
+  
+  alert("Response Template Saved!");
+  document.getElementById('tpl-trigger').value = '';
+  document.getElementById('tpl-response').value = '';
+}
 
 /* =====================================================================
-   21. INIT
+   7. SETTINGS LOGIC
    ===================================================================== */
-applyAppName(CONFIG.appName);
-state.media = loadMedia();
-state.presets = loadPresets();
-applyMotion(localStorage.getItem(CONFIG.keys.motion) === '1');
+function saveSettings() {
+  const url = document.getElementById('api-url').value;
+  localStorage.setItem('api_url', url);
+  alert("API Configuration Saved!");
+}
 
-initLock();
-keyInput.focus();
-
-})();
+// Load saved URL
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('api-url').value = localStorage.getItem('api_url') || '';
+});
 </script>
 </body>
 </html>
